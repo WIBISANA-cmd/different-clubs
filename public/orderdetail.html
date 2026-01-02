@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="id" class="antialiased scroll-smooth selection:bg-white selection:text-black">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Detail | DifferentClubs</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            black: '#0a0a0a',
+                            dark: '#121212',
+                            gray: '#262626',
+                            light: '#e5e5e5',
+                            white: '#ffffff',
+                            error: '#cf3232'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    animation: {
+                        'shimmer': 'shimmer 1.5s infinite',
+                    },
+                    keyframes: {
+                        shimmer: {
+                            '0%': { backgroundPosition: '200% 0' },
+                            '100%': { backgroundPosition: '-200% 0' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base */
+        body { background-color: #0a0a0a; color: #e5e5e5; }
+        
+        /* Noise Overlay */
+        .noise-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9998; opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E");
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        /* Form Elements */
+        .input-group input:focus ~ label,
+        .input-group input:not(:placeholder-shown) ~ label,
+        .input-group select:focus ~ label,
+        .input-group select:not([value=""]) ~ label {
+            top: -1.2rem;
+            font-size: 0.7rem;
+            color: #fff;
+            opacity: 1;
+        }
+
+        .custom-radio:checked + div {
+            border-color: #fff;
+            background-color: rgba(255,255,255,0.05);
+        }
+        
+        .custom-radio:checked + div .radio-indicator {
+            border-color: #fff;
+        }
+        .custom-radio:checked + div .radio-indicator div {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Loading Shimmer */
+        .skeleton-shimmer {
+            background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+            background-size: 200% 100%;
+        }
+
+        /* Utils */
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+
+        .loader-spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-left-color: #ffffff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+
+    <div class="noise-overlay"></div>
+
+    <div id="toast" class="fixed top-24 right-4 md:right-8 z-[100] transform translate-x-full transition-transform duration-300 pointer-events-none">
+        <div class="bg-brand-gray border border-white/10 px-6 py-4 shadow-2xl flex items-center gap-4 min-w-[300px]">
+            <div id="toast-icon" class="w-2 h-2 rounded-full bg-white"></div>
+            <div>
+                <h4 id="toast-title" class="text-sm font-serif italic text-white">Notification</h4>
+                <p id="toast-msg" class="text-xs text-gray-400 mt-1">Message here</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="initial-loader" class="fixed inset-0 z-[200] bg-brand-black flex flex-col items-center justify-center">
+        <h1 class="font-serif italic text-2xl mb-4 tracking-widest animate-pulse">DifferentClubs</h1>
+        <div class="w-32 h-[1px] bg-gray-800 overflow-hidden relative">
+            <div class="absolute top-0 left-0 h-full w-full bg-white origin-left animate-shimmer"></div>
+        </div>
+    </div>
+
+    <div class="fixed top-0 left-0 h-[2px] bg-white z-[60] w-0 transition-all duration-300" id="scroll-progress"></div>
+
+    <header class="fixed top-0 w-full z-50 bg-brand-black/80 backdrop-blur-md border-b border-white/5 transition-all duration-300" id="header">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-8">
+                <a href="#" class="text-xl font-serif italic font-bold tracking-tighter hover:opacity-80 transition-opacity">DifferentClubs</a>
+                
+                <nav class="hidden md:flex items-center gap-2 text-xs text-gray-500 uppercase tracking-widest">
+                    <a href="#" class="hover:text-white transition-colors">Shop</a>
+                    <span>/</span>
+                    <a href="#" class="hover:text-white transition-colors">Cart</a>
+                    <span>/</span>
+                    <span class="text-white">Order Detail</span>
+                </nav>
+            </div>
+
+            <div class="flex items-center gap-4 md:gap-8">
+                <div class="text-right hidden sm:block">
+                    <div class="text-[10px] text-gray-500 uppercase tracking-widest">Order ID</div>
+                    <div class="text-xs font-mono text-white">DC-2026-00041</div>
+                </div>
+                <div class="px-3 py-1 bg-yellow-900/20 border border-yellow-700/50 text-yellow-500 text-[10px] uppercase tracking-widest rounded-full">
+                    Pending Payment
+                </div>
+                <a href="#" class="hidden md:block text-xs uppercase tracking-widest border-b border-transparent hover:border-white transition-all pb-0.5">Back to Shop</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-28 pb-20 px-6 max-w-7xl mx-auto min-h-screen">
+        
+        <div class="flex justify-center mb-12" id="checkout-steps">
+            <div class="flex items-center gap-4 text-[10px] uppercase tracking-widest">
+                <div class="text-gray-500">Cart</div>
+                <div class="w-8 h-[1px] bg-gray-800"></div>
+                <div class="text-white font-bold">Details</div>
+                <div class="w-8 h-[1px] bg-gray-800"></div>
+                <div class="text-gray-500">Payment</div>
+                <div class="w-8 h-[1px] bg-gray-800"></div>
+                <div class="text-gray-500">Done</div>
+            </div>
+        </div>
+
+        <form id="checkout-form" class="grid grid-cols-1 lg:grid-cols-12 gap-12 relative">
+            
+            <div class="lg:col-span-7 space-y-12">
+                
+                <section class="gsap-reveal opacity-0 translate-y-8" id="sec-buyer">
+                    <div class="flex items-end justify-between mb-8 border-b border-white/10 pb-4">
+                        <h2 class="text-2xl font-serif italic">01. Buyer Information</h2>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="input-group relative col-span-2 md:col-span-1">
+                            <input type="text" id="fullname" name="fullname" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer" required>
+                            <label for="fullname" class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Full Name *</label>
+                            <span class="error-msg text-[10px] text-brand-error absolute -bottom-4 left-0 opacity-0 transition-opacity">Name required</span>
+                        </div>
+
+                        <div class="input-group relative col-span-2 md:col-span-1">
+                            <input type="email" id="email" name="email" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer" required>
+                            <label for="email" class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Email Address *</label>
+                            <span class="error-msg text-[10px] text-brand-error absolute -bottom-4 left-0 opacity-0 transition-opacity">Valid email required</span>
+                        </div>
+
+                        <div class="input-group relative col-span-2">
+                            <input type="tel" id="phone" name="phone" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer" required pattern="[0-9]*" minlength="10">
+                            <label for="phone" class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Phone / WhatsApp *</label>
+                            <span class="error-msg text-[10px] text-brand-error absolute -bottom-4 left-0 opacity-0 transition-opacity">Valid phone number required</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="gsap-reveal opacity-0 translate-y-8" id="sec-address">
+                    <div class="flex items-end justify-between mb-8 border-b border-white/10 pb-4">
+                        <h2 class="text-2xl font-serif italic">02. Shipping Details</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="input-group relative col-span-2 md:col-span-1">
+                            <select id="country" name="country" class="w-full bg-brand-black border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors appearance-none text-gray-400">
+                                <option value="ID" selected>Indonesia</option>
+                                <option value="SG">Singapore</option>
+                                <option value="MY">Malaysia</option>
+                            </select>
+                            <div class="absolute right-0 top-4 pointer-events-none text-[8px] text-gray-500">▼</div>
+                            <label class="absolute left-0 -top-5 text-[10px] uppercase tracking-widest text-gray-500">Country</label>
+                        </div>
+
+                        <div class="input-group relative col-span-2 md:col-span-1">
+                            <input type="text" id="postal" name="postal" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer" required inputmode="numeric">
+                            <label for="postal" class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Postal Code *</label>
+                            <span class="error-msg text-[10px] text-brand-error absolute -bottom-4 left-0 opacity-0 transition-opacity">Postal code required</span>
+                        </div>
+
+                        <div class="input-group relative col-span-2 md:col-span-1">
+                             <select id="province" name="province" class="w-full bg-brand-black border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors appearance-none text-gray-400">
+                                <option value="" disabled selected>Select Province</option>
+                                <option value="JB">Jawa Barat</option>
+                                <option value="DKI">DKI Jakarta</option>
+                                <option value="DIY">DI Yogyakarta</option>
+                                <option value="BALI">Bali</option>
+                            </select>
+                            <div class="absolute right-0 top-4 pointer-events-none text-[8px] text-gray-500">▼</div>
+                        </div>
+
+                        <div class="input-group relative col-span-2 md:col-span-1">
+                            <select id="city" name="city" class="w-full bg-brand-black border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors appearance-none text-gray-400" disabled>
+                                <option value="" disabled selected>Select City</option>
+                            </select>
+                            <div class="absolute right-0 top-4 pointer-events-none text-[8px] text-gray-500">▼</div>
+                        </div>
+
+                        <div class="input-group relative col-span-2">
+                            <input type="text" id="address1" name="address1" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer" required>
+                            <label for="address1" class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Address Line 1 (Street, House No) *</label>
+                            <span class="error-msg text-[10px] text-brand-error absolute -bottom-4 left-0 opacity-0 transition-opacity">Address required</span>
+                        </div>
+
+                        <div class="input-group relative col-span-2">
+                            <input type="text" id="address2" name="address2" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer">
+                            <label for="address2" class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Address Line 2 (Unit, Floor) - Optional</label>
+                        </div>
+                        
+                        <div class="input-group relative col-span-2">
+                            <textarea id="notes" name="notes" rows="1" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer resize-none"></textarea>
+                            <label for="notes" class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Notes for Courier (Optional)</label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="gsap-reveal opacity-0 translate-y-8" id="sec-shipping">
+                    <div class="flex items-end justify-between mb-8 border-b border-white/10 pb-4">
+                        <h2 class="text-2xl font-serif italic">03. Shipping Method</h2>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <label class="block cursor-pointer group">
+                            <input type="radio" name="shipping_method" value="regular" class="custom-radio sr-only" checked>
+                            <div class="border border-white/10 p-4 transition-all duration-300 group-hover:border-white/30 flex justify-between items-center">
+                                <div class="flex items-center gap-4">
+                                    <div class="radio-indicator w-4 h-4 border border-gray-500 rounded-full flex items-center justify-center transition-colors">
+                                        <div class="w-2 h-2 bg-white rounded-full opacity-0 transform scale-50 transition-all duration-200"></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-white">Regular Standard</div>
+                                        <div class="text-xs text-gray-500 mt-1">Est. 3-5 Working Days</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-mono text-gray-400" id="ship-cost-reg">Rp 25.000</div>
+                            </div>
+                        </label>
+
+                        <label class="block cursor-pointer group">
+                            <input type="radio" name="shipping_method" value="express" class="custom-radio sr-only">
+                            <div class="border border-white/10 p-4 transition-all duration-300 group-hover:border-white/30 flex justify-between items-center">
+                                <div class="flex items-center gap-4">
+                                    <div class="radio-indicator w-4 h-4 border border-gray-500 rounded-full flex items-center justify-center transition-colors">
+                                        <div class="w-2 h-2 bg-white rounded-full opacity-0 transform scale-50 transition-all duration-200"></div>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-white">Express Next Day</div>
+                                        <div class="text-xs text-gray-500 mt-1">Est. 1-2 Working Days</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-mono text-gray-400" id="ship-cost-exp">Rp 55.000</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="mt-6 flex items-center gap-3">
+                        <input type="checkbox" id="same_billing" class="accent-white w-4 h-4 cursor-pointer" checked>
+                        <label for="same_billing" class="text-xs uppercase tracking-widest text-gray-400 cursor-pointer select-none">Billing address same as shipping</label>
+                    </div>
+                </section>
+
+                <section class="gsap-reveal opacity-0 translate-y-8" id="sec-payment">
+                     <div class="flex items-end justify-between mb-8 border-b border-white/10 pb-4">
+                        <h2 class="text-2xl font-serif italic">04. Payment</h2>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payment_method" value="qris" class="peer sr-only">
+                            <div class="border border-white/10 hover:border-white/30 p-4 h-full flex flex-col justify-between peer-checked:bg-white peer-checked:text-black peer-checked:border-white transition-all">
+                                <span class="text-xs uppercase tracking-widest font-bold">QRIS</span>
+                                <span class="text-[10px] mt-2 opacity-60">Scan & Pay</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payment_method" value="va" class="peer sr-only">
+                            <div class="border border-white/10 hover:border-white/30 p-4 h-full flex flex-col justify-between peer-checked:bg-white peer-checked:text-black peer-checked:border-white transition-all">
+                                <span class="text-xs uppercase tracking-widest font-bold">Virtual Account</span>
+                                <span class="text-[10px] mt-2 opacity-60">BCA / Mandiri / BNI</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payment_method" value="cc" class="peer sr-only">
+                            <div class="border border-white/10 hover:border-white/30 p-4 h-full flex flex-col justify-between peer-checked:bg-white peer-checked:text-black peer-checked:border-white transition-all">
+                                <span class="text-xs uppercase tracking-widest font-bold">Credit Card</span>
+                                <span class="text-[10px] mt-2 opacity-60">Visa / Mastercard</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="cc-form" class="hidden border-l-2 border-white/20 pl-6 py-2 space-y-6 transition-all duration-300">
+                        <div class="input-group relative">
+                            <input type="text" id="cc_num" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer" maxlength="19">
+                            <label class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Card Number</label>
+                        </div>
+                        <div class="grid grid-cols-2 gap-6">
+                            <div class="input-group relative">
+                                <input type="text" id="cc_exp" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer" maxlength="5">
+                                <label class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">MM/YY</label>
+                            </div>
+                            <div class="input-group relative">
+                                <input type="text" id="cc_cvc" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer" maxlength="3">
+                                <label class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">CVC</label>
+                            </div>
+                        </div>
+                        <div class="input-group relative">
+                            <input type="text" id="cc_name" placeholder=" " class="w-full bg-transparent border-b border-white/20 py-3 text-sm focus:outline-none focus:border-white transition-colors placeholder-transparent peer">
+                            <label class="absolute left-0 top-3 text-sm text-gray-500 transition-all duration-300 pointer-events-none">Name on Card</label>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <div class="lg:col-span-5 relative">
+                <div class="sticky top-28 space-y-8">
+                    
+                    <div class="bg-brand-gray border border-white/10 p-6 md:p-8 gsap-reveal opacity-0 translate-y-8 relative overflow-hidden" id="order-summary-box">
+                        <h3 class="font-serif italic text-xl mb-6">Order Summary</h3>
+                        
+                        <div id="order-items" class="space-y-6 mb-8 max-h-80 overflow-y-auto hide-scroll pr-2">
+                            <div class="skeleton-shimmer h-16 w-full rounded bg-gray-800"></div>
+                            <div class="skeleton-shimmer h-16 w-full rounded bg-gray-800"></div>
+                        </div>
+
+                        <div class="mb-8">
+                            <div class="flex gap-2">
+                                <input type="text" id="voucher-code" placeholder="VOUCHER CODE" class="bg-brand-black border border-white/10 px-4 py-3 text-xs uppercase tracking-widest w-full focus:outline-none focus:border-white transition-colors text-white">
+                                <button type="button" id="apply-voucher" class="bg-white text-black px-4 py-3 text-xs uppercase font-bold hover:bg-gray-200 transition-colors">Apply</button>
+                            </div>
+                            <p id="voucher-msg" class="text-[10px] mt-2 text-gray-400 h-4"></p>
+                        </div>
+
+                        <div class="space-y-3 text-sm border-t border-white/10 pt-6">
+                            <div class="flex justify-between text-gray-400">
+                                <span>Subtotal</span>
+                                <span id="summary-subtotal" class="font-mono text-white">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between text-gray-400">
+                                <span>Discount</span>
+                                <span id="summary-discount" class="font-mono text-brand-error">-Rp 0</span>
+                            </div>
+                            <div class="flex justify-between text-gray-400">
+                                <span>Shipping</span>
+                                <span id="summary-shipping" class="font-mono text-white">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between text-gray-400">
+                                <span>Admin Fee</span>
+                                <span id="summary-admin" class="font-mono text-white">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between text-lg font-serif italic mt-4 pt-4 border-t border-white/10">
+                                <span>Total</span>
+                                <span id="summary-total">Rp 0</span>
+                            </div>
+                            <p class="text-[10px] text-gray-500 text-right mt-1" id="est-delivery">Est. Delivery: Calculating...</p>
+                        </div>
+
+                        <button type="submit" id="submit-btn" class="w-full bg-white text-black py-4 mt-8 uppercase tracking-widest text-xs font-bold hover:bg-gray-200 transition-colors relative overflow-hidden group">
+                            <span class="relative z-10 group-hover:opacity-0 transition-opacity" id="btn-text">Place Order & Pay</span>
+                            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                                <span class="mr-2">Processing</span>
+                                <div class="w-2 h-2 bg-black rounded-full animate-bounce"></div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="text-[10px] text-gray-500 text-center px-4 leading-relaxed gsap-reveal opacity-0">
+                        <p>By placing this order, you agree to our Terms of Service. <br> Returns accepted within 7 days of delivery for unworn items with tags attached.</p>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+    </main>
+
+    <dialog id="success-modal" class="bg-transparent p-0 w-full h-full max-w-none max-h-none fixed inset-0 z-[1000] backdrop:bg-black/90 backdrop:backdrop-blur-sm hidden open:flex items-center justify-center">
+        <div class="bg-brand-gray border border-white/10 p-8 md:p-12 w-full max-w-lg relative shadow-2xl transform scale-95 opacity-0 transition-all duration-500 flex flex-col items-center text-center" id="modal-content">
+            <div class="w-16 h-16 border border-white rounded-full flex items-center justify-center mb-6">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg>
+            </div>
+            
+            <h2 class="text-3xl font-serif italic mb-2">Order Confirmed</h2>
+            <p class="text-gray-400 text-sm mb-8">Thank you for your purchase. Your order ID is <span class="text-white font-mono">DC-2026-00041</span>.</p>
+            
+            <div class="w-full bg-black/30 p-4 mb-8 text-left text-xs space-y-2 border border-white/5">
+                <div class="flex justify-between"><span>Payment Method:</span> <span class="text-white uppercase" id="modal-payment">QRIS</span></div>
+                <div class="flex justify-between"><span>Total Paid:</span> <span class="text-white font-mono" id="modal-total">Rp 0</span></div>
+            </div>
+
+            <div class="flex flex-col gap-3 w-full">
+                <button class="w-full bg-white text-black py-3 uppercase tracking-widest text-xs font-bold hover:bg-gray-200 transition-colors">Download Invoice</button>
+                <a href="#" class="w-full py-3 uppercase tracking-widest text-xs text-gray-400 hover:text-white transition-colors">Back to Shop</a>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        // --- UTILS ---
+        const formatIDR = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n).replace(/\u00A0/g, ' ');
+
+        // --- STATE ---
+        const state = {
+            cart: [],
+            shipping: {
+                method: 'regular',
+                cost: 25000,
+                est: '3-5 Days'
+            },
+            payment: null,
+            discount: {
+                code: null,
+                value: 0
+            },
+            costs: {
+                subtotal: 0,
+                admin: 0,
+                total: 0
+            }
+        };
+
+        const shippingRates = {
+            regular: { price: 25000, est: '3-5 Days' },
+            express: { price: 55000, est: '1-2 Days' }
+        };
+
+        const provinces = {
+            'JB': ['Bandung', 'Bekasi', 'Depok', 'Bogor'],
+            'DKI': ['Jakarta Selatan', 'Jakarta Pusat', 'Jakarta Utara', 'Jakarta Barat'],
+            'DIY': ['Yogyakarta', 'Sleman', 'Bantul'],
+            'BALI': ['Denpasar', 'Badung', 'Gianyar']
+        };
+
+        // --- INIT & DATA LOADING ---
+        window.addEventListener('load', () => {
+            gsap.registerPlugin(ScrollTrigger);
+            
+            // Dummy Data Init
+            loadCartData();
+            
+            // Initial Animations
+            setTimeout(() => {
+                const loader = document.getElementById('initial-loader');
+                gsap.to(loader, { opacity: 0, duration: 0.5, onComplete: () => loader.remove() });
+                initAnimations();
+                calcTotals();
+            }, 800);
+
+            bindEvents();
+        });
+
+        function loadCartData() {
+            // Check local storage or generate dummy
+            const savedCart = localStorage.getItem('differentclubs_cart');
+            if (savedCart) {
+                state.cart = JSON.parse(savedCart);
+            } else {
+                state.cart = [
+                    { id: 101, name: 'Void Parka', variant: 'Black', size: 'L', qty: 1, price: 450000 },
+                    { id: 102, name: 'Structure Vest', variant: 'Grey', size: 'M', qty: 1, price: 320000 },
+                    { id: 103, name: 'Asymmetric Tee', variant: 'White', size: 'M', qty: 2, price: 120000 },
+                    { id: 104, name: 'Silver Chain', variant: 'Silver', size: 'OS', qty: 1, price: 280000 }
+                ];
+            }
+            renderOrderItems();
+        }
+
+        function renderOrderItems() {
+            const container = document.getElementById('order-items');
+            container.innerHTML = state.cart.map((item, index) => `
+                <div class="flex gap-4 items-start group opacity-0 translate-x-4 item-row">
+                    <div class="w-16 h-20 bg-gray-800 flex-shrink-0 relative overflow-hidden">
+                         <div class="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-20"></div>
+                         <div class="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1IiBoZWlnaHQ9IjUiPgo8cmVjdCB3aWR0aD0iNSIgaGVpZ2h0PSI1IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMSIvPgo8L3N2Zz4=')]"></div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-start mb-1">
+                            <h4 class="text-sm font-medium text-white truncate pr-2">${item.name}</h4>
+                            <span class="text-sm font-mono text-gray-300">${formatIDR(item.price * item.qty)}</span>
+                        </div>
+                        <p class="text-[10px] text-gray-500 uppercase tracking-wide mb-1">${item.variant} / ${item.size}</p>
+                        <p class="text-[10px] text-gray-500">Qty: ${item.qty} x ${formatIDR(item.price)}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            // Stagger animate items
+            gsap.to('.item-row', { opacity: 1, x: 0, stagger: 0.1, delay: 1, duration: 0.5 });
+        }
+
+        // --- LOGIC ---
+        function calcTotals() {
+            // 1. Subtotal
+            state.costs.subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            
+            // 2. Discount
+            let discountAmount = 0;
+            if (state.discount.code === 'DC10') {
+                discountAmount = Math.min(state.costs.subtotal * 0.1, 100000);
+            } else if (state.discount.code === 'FREESHIP') {
+                // Logic handled in render mostly, but value stored here
+                if(state.shipping.method === 'regular') state.shipping.cost = 0;
+            }
+            state.discount.value = discountAmount;
+
+            // 3. Admin Fee (1.5% rounded)
+            const rawAdmin = (state.costs.subtotal - discountAmount) * 0.015;
+            state.costs.admin = Math.min(Math.ceil(rawAdmin / 100) * 100, 25000);
+
+            // 4. Total
+            state.costs.total = state.costs.subtotal - state.discount.value + state.shipping.cost + state.costs.admin;
+
+            renderSummary();
+        }
+
+        function renderSummary() {
+            // Update Text
+            const els = {
+                subtotal: document.getElementById('summary-subtotal'),
+                discount: document.getElementById('summary-discount'),
+                shipping: document.getElementById('summary-shipping'),
+                admin: document.getElementById('summary-admin'),
+                total: document.getElementById('summary-total'),
+                est: document.getElementById('est-delivery')
+            };
+
+            // Animate numbers (simple counter effect for total)
+            els.subtotal.textContent = formatIDR(state.costs.subtotal);
+            
+            if (state.discount.value > 0) {
+                els.discount.textContent = `-${formatIDR(state.discount.value)}`;
+                els.discount.parentElement.classList.remove('hidden');
+            } else {
+                els.discount.parentElement.classList.add('hidden');
+            }
+
+            els.shipping.textContent = state.shipping.cost === 0 ? 'Free' : formatIDR(state.shipping.cost);
+            els.admin.textContent = formatIDR(state.costs.admin);
+            els.total.textContent = formatIDR(state.costs.total);
+            
+            // Est Delivery Date
+            const date = new Date();
+            const daysToAdd = state.shipping.method === 'regular' ? 5 : 2;
+            date.setDate(date.getDate() + daysToAdd);
+            const dateStr = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+            els.est.textContent = `Est. Delivery: ${dateStr}`;
+        }
+
+        function applyVoucher() {
+            const input = document.getElementById('voucher-code');
+            const msg = document.getElementById('voucher-msg');
+            const code = input.value.toUpperCase().trim();
+
+            if (!code) return;
+
+            // Simulating API check
+            msg.className = 'text-[10px] mt-2 h-4'; // reset
+            
+            if (code === 'DC10') {
+                state.discount.code = 'DC10';
+                msg.textContent = 'Voucher applied: 10% Discount';
+                msg.classList.add('text-green-500');
+                showToast('Success', 'Voucher DC10 applied!');
+            } else if (code === 'FREESHIP') {
+                state.discount.code = 'FREESHIP';
+                msg.textContent = 'Voucher applied: Free Regular Shipping';
+                msg.classList.add('text-green-500');
+                if (state.shipping.method === 'regular') state.shipping.cost = 0;
+                showToast('Success', 'Free Shipping applied!');
+            } else {
+                state.discount.code = null;
+                state.discount.value = 0;
+                msg.textContent = 'Invalid voucher code';
+                msg.classList.add('text-brand-error');
+                input.classList.add('border-brand-error');
+                setTimeout(() => input.classList.remove('border-brand-error'), 2000);
+            }
+            calcTotals();
+        }
+
+        // --- EVENTS & VALIDATION ---
+        function bindEvents() {
+            // Province Dependent Dropdown
+            const provSelect = document.getElementById('province');
+            const citySelect = document.getElementById('city');
+            
+            provSelect.addEventListener('change', (e) => {
+                const cities = provinces[e.target.value] || [];
+                citySelect.innerHTML = '<option value="" disabled selected>Select City</option>';
+                cities.forEach(city => {
+                    const opt = document.createElement('option');
+                    opt.value = city;
+                    opt.textContent = city;
+                    citySelect.appendChild(opt);
+                });
+                citySelect.disabled = false;
+                citySelect.focus();
+            });
+
+            // Shipping Method Change
+            document.querySelectorAll('input[name="shipping_method"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    state.shipping.method = e.target.value;
+                    state.shipping.cost = shippingRates[e.target.value].price;
+                    
+                    // Re-check freeship voucher logic
+                    if (state.discount.code === 'FREESHIP' && state.shipping.method === 'regular') {
+                        state.shipping.cost = 0;
+                    } else if (state.discount.code === 'FREESHIP' && state.shipping.method !== 'regular') {
+                        state.shipping.cost = shippingRates[e.target.value].price;
+                        showToast('Info', 'Free shipping only applies to Regular');
+                    }
+
+                    calcTotals();
+                });
+            });
+
+            // Payment Method Change (Toggle CC Form)
+            document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    state.payment = e.target.value;
+                    const ccForm = document.getElementById('cc-form');
+                    if (e.target.value === 'cc') {
+                        ccForm.classList.remove('hidden');
+                        gsap.from(ccForm, { height: 0, opacity: 0, duration: 0.3 });
+                    } else {
+                        ccForm.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Voucher
+            document.getElementById('apply-voucher').addEventListener('click', applyVoucher);
+
+            // Submit
+            document.getElementById('checkout-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                handleSubmit();
+            });
+
+            // Input Validation Remove Error on Type
+            document.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('input', () => {
+                    const err = el.parentElement.querySelector('.error-msg');
+                    if(err) err.style.opacity = '0';
+                    el.classList.remove('border-brand-error');
+                });
+            });
+        }
+
+        function validateForm() {
+            let isValid = true;
+            const requiredIds = ['fullname', 'email', 'phone', 'postal', 'address1'];
+            
+            // Basic Fields
+            requiredIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el.value.trim()) {
+                    showError(el);
+                    isValid = false;
+                }
+            });
+
+            // Selects
+            if(!document.getElementById('province').value) { showError(document.getElementById('province')); isValid = false; }
+            if(!document.getElementById('city').value) { showError(document.getElementById('city')); isValid = false; }
+
+            // Payment
+            const paymentChecked = document.querySelector('input[name="payment_method"]:checked');
+            if (!paymentChecked) {
+                showToast('Error', 'Please select a payment method');
+                document.getElementById('sec-payment').scrollIntoView({ behavior: 'smooth' });
+                isValid = false;
+            } else if (paymentChecked.value === 'cc') {
+                if(!document.getElementById('cc_num').value) { showError(document.getElementById('cc_num')); isValid = false; }
+                if(!document.getElementById('cc_cvc').value) { showError(document.getElementById('cc_cvc')); isValid = false; }
+            }
+
+            return isValid;
+        }
+
+        function showError(el) {
+            el.classList.add('border-brand-error');
+            const msg = el.parentElement.querySelector('.error-msg');
+            if (msg) msg.style.opacity = '1';
+        }
+
+        function handleSubmit() {
+            if (!validateForm()) return;
+
+            const btn = document.getElementById('submit-btn');
+            const originalText = document.getElementById('btn-text');
+            const loader = btn.querySelector('div.absolute'); // The loading spinner div
+
+            // Loading UI
+            originalText.classList.add('opacity-0');
+            loader.classList.remove('opacity-0');
+            btn.disabled = true;
+
+            // Simulate API
+            setTimeout(() => {
+                // Save Order
+                const orderData = {
+                    id: 'DC-2026-00041',
+                    buyer: {
+                        name: document.getElementById('fullname').value,
+                        email: document.getElementById('email').value
+                    },
+                    items: state.cart,
+                    totals: state.costs,
+                    date: new Date().toISOString()
+                };
+                localStorage.setItem('differentclubs_last_order', JSON.stringify(orderData));
+
+                // Show Modal
+                showSuccessModal();
+
+                // Reset Button
+                originalText.classList.remove('opacity-0');
+                loader.classList.add('opacity-0');
+                btn.disabled = false;
+
+            }, 1500);
+        }
+
+        // --- ANIMATION & UI ---
+        function initAnimations() {
+            // Scroll Progress
+            ScrollTrigger.create({
+                start: "top top",
+                end: "bottom bottom",
+                onUpdate: (self) => {
+                    document.getElementById('scroll-progress').style.width = (self.progress * 100) + '%';
+                }
+            });
+
+            // Reveals
+            const sections = gsap.utils.toArray('.gsap-reveal');
+            sections.forEach(sec => {
+                gsap.to(sec, {
+                    opacity: 1,
+                    y: 0,
+                    duration: 0.8,
+                    ease: "power2.out",
+                    scrollTrigger: {
+                        trigger: sec,
+                        start: "top 85%"
+                    }
+                });
+            });
+        }
+
+        function showToast(title, msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-msg').innerText = msg;
+            
+            // Icon color based on title
+            const icon = document.getElementById('toast-icon');
+            icon.className = `w-2 h-2 rounded-full ${title === 'Error' ? 'bg-brand-error' : 'bg-green-500'}`;
+
+            gsap.to(toast, { x: 0, duration: 0.3, ease: "power2.out" });
+            setTimeout(() => {
+                gsap.to(toast, { x: '100%', duration: 0.3, ease: "power2.in" });
+            }, 3000);
+        }
+
+        function showSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            const content = document.getElementById('modal-content');
+            
+            document.getElementById('modal-payment').innerText = state.payment;
+            document.getElementById('modal-total').innerText = formatIDR(state.costs.total);
+
+            modal.classList.remove('hidden');
+            modal.showModal();
+            
+            gsap.to(content, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.2)" });
+        }
+
+    </script>
+</body>
+</html>

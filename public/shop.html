@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="id" class="antialiased scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop | DifferentClubs</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            black: '#0a0a0a',
+                            dark: '#121212',
+                            gray: '#262626',
+                            light: '#e5e5e5',
+                            white: '#ffffff'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        /* Noise Overlay */
+        .noise-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E");
+        }
+
+        /* Utilities */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .skeleton-shimmer {
+            background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* Gradient Placeholder */
+        .gradient-mesh {
+            background: radial-gradient(at top left, #2a2a2a, transparent), 
+                        radial-gradient(at bottom right, #111, transparent);
+            background-color: #050505;
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 12px; width: 12px; border-radius: 50%; background: #fff; margin-top: -4px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 2px; background: #333;
+        }
+    </style>
+</head>
+<body class="bg-brand-black text-brand-light overflow-x-hidden selection:bg-white selection:text-black">
+
+    <div class="noise-overlay"></div>
+
+    <div id="loader" class="fixed inset-0 z-[100] bg-brand-black flex flex-col items-center justify-center transition-opacity duration-500">
+        <h1 class="font-serif italic text-2xl mb-4 tracking-widest animate-pulse">DifferentClubs</h1>
+        <div class="w-32 h-[1px] bg-gray-800 overflow-hidden relative">
+            <div class="absolute top-0 left-0 h-full w-full bg-white origin-left animate-[shimmer_1s_infinite]"></div>
+        </div>
+    </div>
+
+    <dialog id="qv-modal" class="bg-transparent p-0 w-full h-full max-w-none max-h-none fixed inset-0 z-[60] backdrop:bg-black/80 backdrop:backdrop-blur-sm hidden open:flex items-center justify-center">
+        <div class="bg-brand-dark border border-white/10 w-full max-w-4xl h-full md:h-auto max-h-[90vh] grid grid-cols-1 md:grid-cols-2 relative shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="qv-content">
+            <button id="qv-close" class="absolute top-4 right-4 z-20 p-2 text-gray-400 hover:text-white">&times;</button>
+            
+            <div class="h-64 md:h-full w-full gradient-mesh relative overflow-hidden group">
+                <div class="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-10 transition-opacity"></div>
+                <div class="absolute bottom-4 left-4 text-xs font-mono text-gray-500">REF. <span id="qv-id">000</span></div>
+            </div>
+            
+            <div class="p-8 md:p-12 flex flex-col h-full overflow-y-auto">
+                <div class="mb-auto">
+                    <span id="qv-tag" class="text-[10px] uppercase tracking-widest border border-white/20 px-2 py-1 rounded-full mb-4 inline-block">Essential</span>
+                    <h2 id="qv-name" class="text-3xl md:text-4xl font-serif italic mb-2">Product Name</h2>
+                    <p id="qv-price" class="text-xl text-white font-light mb-6">Rp 0</p>
+                    <p class="text-sm text-gray-400 leading-relaxed mb-8">
+                        Crafted from premium heavyweight cotton with a relaxed silhouette. 
+                        Features raw hems and our signature monochrome treatment. 
+                        Engineered for the modern void.
+                    </p>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="text-xs uppercase tracking-widest text-gray-500 mb-2 block">Size</label>
+                            <div id="qv-sizes" class="flex gap-2 flex-wrap">
+                                </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-8 border-t border-white/10">
+                    <div class="flex gap-4">
+                        <div class="flex items-center border border-white/20">
+                            <button class="px-3 py-2 hover:bg-white/10" onclick="updateQvQty(-1)">-</button>
+                            <span id="qv-qty" class="w-8 text-center text-sm">1</span>
+                            <button class="px-3 py-2 hover:bg-white/10" onclick="updateQvQty(1)">+</button>
+                        </div>
+                        <button id="qv-add-btn" class="flex-1 bg-white text-black uppercase tracking-widest text-xs font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <aside id="cart-drawer" class="fixed top-0 right-0 w-full md:w-[400px] h-full bg-brand-dark border-l border-white/10 z-[70] transform translate-x-full transition-transform duration-500 ease-out flex flex-col">
+        <div class="p-6 border-b border-white/10 flex justify-between items-center bg-brand-dark/95 backdrop-blur">
+            <h2 class="font-serif italic text-xl">Your Cart (<span id="cart-count-header">0</span>)</h2>
+            <button onclick="toggleCart(false)" class="text-gray-400 hover:text-white">Close</button>
+        </div>
+        
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-6 hide-scroll">
+            <div class="text-center text-gray-500 mt-20">Your cart is empty.</div>
+        </div>
+
+        <div class="p-6 border-t border-white/10 bg-brand-dark">
+            <div class="flex justify-between mb-2 text-sm text-gray-400">
+                <span>Subtotal</span>
+                <span id="cart-subtotal" class="text-white">Rp 0</span>
+            </div>
+            <div class="flex justify-between mb-6 text-xl font-serif italic">
+                <span>Total</span>
+                <span id="cart-total">Rp 0</span>
+            </div>
+            <button class="w-full bg-white text-black py-4 uppercase tracking-widest text-xs font-bold hover:bg-gray-200 transition-colors">
+                Checkout
+            </button>
+        </div>
+    </aside>
+
+    <nav class="fixed top-0 w-full z-40 bg-brand-black/80 backdrop-blur-md border-b border-white/5 transition-all" id="navbar">
+        <div class="w-full h-1 bg-gradient-to-r from-transparent via-white to-transparent opacity-0 transition-all duration-300" id="scroll-progress" style="width: 0%"></div>
+        
+        <div class="px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-4 md:hidden">
+                <button onclick="toggleFilterMobile()" class="text-gray-400 hover:text-white">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+                </button>
+            </div>
+
+            <a href="#" class="text-xl font-serif italic font-bold tracking-tighter">DifferentClubs</a>
+
+            <div class="flex items-center gap-4 md:gap-6">
+                <div class="hidden md:flex items-center border-b border-white/20 focus-within:border-white transition-colors">
+                    <input type="text" id="search-input" placeholder="Search..." class="bg-transparent py-1 text-sm focus:outline-none w-32 focus:w-48 transition-all placeholder-gray-600">
+                    <svg width="14" height="14" class="text-gray-400" fill="none" stroke="currentColor"><circle cx="6" cy="6" r="5"/><path d="M12 12L9.5 9.5"/></svg>
+                </div>
+
+                <button onclick="toggleView()" class="hidden md:block text-gray-400 hover:text-white" title="Toggle View">
+                    <svg id="view-icon" width="18" height="18" fill="none" stroke="currentColor"><rect x="2" y="2" width="6" height="6"/><rect x="10" y="2" width="6" height="6"/><rect x="2" y="10" width="6" height="6"/><rect x="10" y="10" width="6" height="6"/></svg>
+                </button>
+
+                <button onclick="toggleCart(true)" class="relative text-white hover:text-gray-300">
+                    <span class="uppercase text-xs tracking-widest mr-1">Cart</span>
+                    <span id="cart-badge" class="absolute -top-2 -right-2 bg-white text-black text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold opacity-0 transition-opacity">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-20 min-h-screen flex flex-col md:flex-row">
+        
+        <aside id="filter-panel" class="fixed inset-y-0 left-0 z-50 w-64 bg-brand-dark transform -translate-x-full transition-transform duration-300 md:translate-x-0 md:static md:w-64 md:block md:bg-transparent border-r border-white/5 md:border-none overflow-y-auto hide-scroll p-6 md:pt-8 md:pl-6 md:h-[calc(100vh-80px)] md:sticky md:top-20">
+            
+            <div class="flex justify-between items-center md:hidden mb-6">
+                <h3 class="font-serif italic text-xl">Filters</h3>
+                <button onclick="toggleFilterMobile()" class="text-gray-400">&times;</button>
+            </div>
+
+            <div class="md:hidden mb-6 pb-6 border-b border-white/10">
+                 <div id="stats-mobile" class="text-xs text-gray-400 uppercase tracking-widest">Showing all products</div>
+            </div>
+
+            <div class="mb-8">
+                <h4 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Category</h4>
+                <div class="space-y-2" id="filter-category">
+                    <label class="flex items-center gap-3 text-sm text-gray-300 hover:text-white cursor-pointer group">
+                        <input type="checkbox" value="Outerwear" class="appearance-none w-3 h-3 border border-gray-600 checked:bg-white checked:border-white transition-colors">
+                        <span class="group-hover:translate-x-1 transition-transform">Outerwear</span>
+                    </label>
+                    <label class="flex items-center gap-3 text-sm text-gray-300 hover:text-white cursor-pointer group">
+                        <input type="checkbox" value="Tops" class="appearance-none w-3 h-3 border border-gray-600 checked:bg-white checked:border-white transition-colors">
+                        <span class="group-hover:translate-x-1 transition-transform">Tops</span>
+                    </label>
+                    <label class="flex items-center gap-3 text-sm text-gray-300 hover:text-white cursor-pointer group">
+                        <input type="checkbox" value="Bottoms" class="appearance-none w-3 h-3 border border-gray-600 checked:bg-white checked:border-white transition-colors">
+                        <span class="group-hover:translate-x-1 transition-transform">Bottoms</span>
+                    </label>
+                    <label class="flex items-center gap-3 text-sm text-gray-300 hover:text-white cursor-pointer group">
+                        <input type="checkbox" value="Accessories" class="appearance-none w-3 h-3 border border-gray-600 checked:bg-white checked:border-white transition-colors">
+                        <span class="group-hover:translate-x-1 transition-transform">Accessories</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <h4 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Max Price</h4>
+                <input type="range" id="price-range" min="0" max="2000000" step="50000" value="2000000" class="w-full bg-transparent appearance-none cursor-pointer">
+                <div class="flex justify-between text-xs text-gray-400 mt-2 font-mono">
+                    <span>Rp 0</span>
+                    <span id="price-label">Rp 2.000.000+</span>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <h4 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Size</h4>
+                <div class="flex flex-wrap gap-2" id="filter-size">
+                    <button class="size-btn border border-white/20 px-3 py-1 text-xs hover:border-white transition-colors" data-value="S">S</button>
+                    <button class="size-btn border border-white/20 px-3 py-1 text-xs hover:border-white transition-colors" data-value="M">M</button>
+                    <button class="size-btn border border-white/20 px-3 py-1 text-xs hover:border-white transition-colors" data-value="L">L</button>
+                    <button class="size-btn border border-white/20 px-3 py-1 text-xs hover:border-white transition-colors" data-value="XL">XL</button>
+                </div>
+            </div>
+
+            <div class="mb-8 border-t border-white/10 pt-6">
+                <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-sm text-gray-300">In Stock Only</span>
+                    <input type="checkbox" id="stock-check" class="appearance-none w-8 h-4 bg-gray-800 rounded-full relative checked:bg-white transition-colors after:content-[''] after:absolute after:top-1 after:left-1 after:bg-gray-400 after:w-2 after:h-2 after:rounded-full after:transition-transform checked:after:translate-x-4 checked:after:bg-black">
+                </label>
+            </div>
+
+            <button onclick="clearFilters()" class="text-xs uppercase tracking-widest text-gray-500 hover:text-white transition-colors border-b border-transparent hover:border-white pb-1">Clear All Filters</button>
+        </aside>
+
+        <div class="flex-1 px-4 md:px-8 pb-20 w-full max-w-screen-2xl mx-auto">
+            
+            <div class="py-8 md:py-12 flex flex-col md:flex-row justify-between items-end md:items-center border-b border-white/5 mb-8 gap-4">
+                <div>
+                    <h1 class="text-4xl md:text-5xl font-serif italic mb-2">Shop</h1>
+                    <p class="text-gray-400 text-sm">Monochrome essentials, curated drops.</p>
+                </div>
+                <div class="flex flex-col items-end gap-4">
+                    <div id="shop-stats" class="text-xs font-mono text-gray-500 text-right">Loading catalog...</div>
+                    <div class="relative">
+                        <select id="sort-select" class="appearance-none bg-transparent text-xs uppercase tracking-widest border border-white/20 px-4 py-2 pr-8 focus:outline-none focus:border-white cursor-pointer">
+                            <option value="newest" class="bg-black">Newest Arrivals</option>
+                            <option value="price-asc" class="bg-black">Price: Low to High</option>
+                            <option value="price-desc" class="bg-black">Price: High to Low</option>
+                        </select>
+                        <div class="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none text-[8px]">▼</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="product-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-8 md:gap-y-12 min-h-[50vh]">
+                </div>
+
+        </div>
+
+        <div id="filter-backdrop" onclick="toggleFilterMobile()" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden md:hidden opacity-0 transition-opacity"></div>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        // --- CONFIG & STATE ---
+        const formatIDR = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
+
+        const state = {
+            products: [],
+            filtered: [],
+            cart: JSON.parse(localStorage.getItem('dc_cart')) || [],
+            filters: {
+                categories: [],
+                maxPrice: 2000000,
+                sizes: [],
+                inStockOnly: false
+            },
+            search: '',
+            sort: 'newest',
+            view: 'grid',
+            modalProduct: null,
+            modalQty: 1
+        };
+
+        // --- DUMMY DATA ---
+        const generateData = () => {
+            const categories = ['Outerwear', 'Tops', 'Bottoms', 'Accessories'];
+            const names = [
+                'Void Parka', 'Structure Blazer', 'Oversized Tee', 'Pleated Trouser', 
+                'Utility Vest', 'Asymmetric Shirt', 'Wide Cargo', 'Leather Pouch',
+                'Mock Neck', 'Cropped Hoodie', 'Tech Runner', 'Silver Chain',
+                'Layered Short', 'Bomber Jacket', 'Ribbed Tank', 'Bucket Hat'
+            ];
+            const sizes = ['S', 'M', 'L', 'XL'];
+            
+            return names.map((name, i) => ({
+                id: i + 1,
+                name: name,
+                category: categories[i % 4],
+                price: Math.floor(Math.random() * (150 - 25) + 25) * 10000 + 49000, // Random reasonable IDR
+                colors: ['Black', i % 2 === 0 ? 'White' : 'Grey'],
+                sizes: sizes,
+                inStock: Math.random() > 0.15,
+                isNew: i < 4,
+                rating: (Math.random() * 2 + 3).toFixed(1)
+            }));
+        };
+
+        // --- CORE FUNCTIONS ---
+
+        function init() {
+            gsap.registerPlugin(ScrollTrigger);
+            
+            // Render Skeletons
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = Array(8).fill(0).map(() => `
+                <div class="animate-pulse">
+                    <div class="aspect-[3/4] bg-gray-900 mb-4 skeleton-shimmer"></div>
+                    <div class="h-4 bg-gray-900 w-3/4 mb-2"></div>
+                    <div class="h-3 bg-gray-900 w-1/4"></div>
+                </div>
+            `).join('');
+
+            // Simulate API Load
+            setTimeout(() => {
+                state.products = generateData();
+                state.filtered = [...state.products];
+                
+                // Hide Loader
+                const loader = document.getElementById('loader');
+                loader.style.opacity = '0';
+                setTimeout(() => loader.remove(), 500);
+
+                updateStats();
+                applySort(); // calls render
+                initListeners();
+                updateCartUI();
+            }, 800);
+        }
+
+        function filterProducts() {
+            state.filtered = state.products.filter(p => {
+                const matchCat = state.filters.categories.length === 0 || state.filters.categories.includes(p.category);
+                const matchSize = state.filters.sizes.length === 0 || p.sizes.some(s => state.filters.sizes.includes(s));
+                const matchPrice = p.price <= state.filters.maxPrice;
+                const matchStock = !state.filters.inStockOnly || p.inStock;
+                const matchSearch = p.name.toLowerCase().includes(state.search.toLowerCase());
+                
+                return matchCat && matchSize && matchPrice && matchStock && matchSearch;
+            });
+            applySort();
+        }
+
+        function applySort() {
+            const s = state.sort;
+            state.filtered.sort((a, b) => {
+                if (s === 'price-asc') return a.price - b.price;
+                if (s === 'price-desc') return b.price - a.price;
+                // Newest (mock logic: ID descending)
+                return b.id - a.id;
+            });
+            renderProducts();
+            updateStats();
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            
+            if (state.filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-20 text-gray-500">No products found matching your criteria.</div>`;
+                return;
+            }
+
+            const html = state.filtered.map(p => {
+                const isSoldOut = !p.inStock;
+                const badge = isSoldOut ? 'Sold Out' : (p.isNew ? 'New Arrival' : '');
+                const badgeClass = isSoldOut ? 'bg-red-900 text-red-100' : 'bg-white text-black';
+                
+                return `
+                <div class="product-card group relative opacity-0 translate-y-8" data-id="${p.id}">
+                    <div class="relative aspect-[3/4] overflow-hidden bg-gray-900 border border-white/5 mb-4 gradient-mesh cursor-pointer" onclick="openQuickView(${p.id})">
+                        ${badge ? `<div class="absolute top-2 left-2 z-20 text-[10px] uppercase font-bold px-2 py-1 ${badgeClass}">${badge}</div>` : ''}
+                        
+                        <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity z-10"></div>
+                        
+                        <div class="absolute bottom-0 left-0 w-full transform translate-y-full group-hover:translate-y-0 transition-transform duration-300 z-20 flex flex-col">
+                             <button class="bg-white text-black text-xs uppercase font-bold py-3 hover:bg-gray-200" onclick="event.stopPropagation(); addToCart(${p.id}, 'M')">
+                                ${isSoldOut ? 'Unavailable' : 'Add to Cart (M)'}
+                            </button>
+                        </div>
+                        
+                        <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1s_forwards] pointer-events-none"></div>
+                    </div>
+                    
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-serif italic text-lg leading-tight group-hover:text-white/80 transition-colors cursor-pointer" onclick="openQuickView(${p.id})">${p.name}</h3>
+                            <p class="text-xs text-gray-500 mt-1">${p.category}</p>
+                        </div>
+                        <span class="text-sm font-medium tabular-nums">${formatIDR(p.price)}</span>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            grid.innerHTML = html;
+            
+            // Change layout if list view
+            if (state.view === 'list') {
+                grid.classList.remove('grid-cols-2', 'lg:grid-cols-4');
+                grid.classList.add('grid-cols-1');
+                // Could add specific CSS to rearrange items for list view, staying simple for now
+            } else {
+                grid.classList.add('grid-cols-2', 'lg:grid-cols-4');
+                grid.classList.remove('grid-cols-1');
+            }
+
+            // GSAP Reveal
+            gsap.to('.product-card', {
+                opacity: 1,
+                y: 0,
+                duration: 0.6,
+                stagger: 0.05,
+                ease: "power2.out",
+                overwrite: 'auto'
+            });
+            
+            // Hover Interactions (Tilt)
+            const cards = document.querySelectorAll('.product-card');
+            cards.forEach(card => {
+                if (window.matchMedia('(hover: hover)').matches) {
+                    card.addEventListener('mousemove', (e) => {
+                        const img = card.querySelector('.gradient-mesh');
+                        const rect = img.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        const y = e.clientY - rect.top;
+                        const xPct = (x / rect.width - 0.5) * 10; // -5 to 5 deg
+                        const yPct = (y / rect.height - 0.5) * -10; 
+
+                        gsap.to(img, { rotationY: xPct, rotationX: yPct, scale: 1.02, duration: 0.4 });
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        gsap.to(card.querySelector('.gradient-mesh'), { rotationY: 0, rotationX: 0, scale: 1, duration: 0.4 });
+                    });
+                }
+            });
+            
+            ScrollTrigger.refresh();
+        }
+
+        function updateStats() {
+            const min = state.products.length ? Math.min(...state.filtered.map(p => p.price)) : 0;
+            const max = state.products.length ? Math.max(...state.filtered.map(p => p.price)) : 0;
+            
+            document.getElementById('shop-stats').innerText = `${state.filtered.length} Items • ${formatIDR(min)} - ${formatIDR(max)}`;
+            document.getElementById('stats-mobile').innerText = `Showing ${state.filtered.length} products`;
+        }
+
+        // --- FILTER UI ---
+
+        function initListeners() {
+            // Category Checks
+            document.querySelectorAll('#filter-category input').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const val = cb.value;
+                    if (cb.checked) state.filters.categories.push(val);
+                    else state.filters.categories = state.filters.categories.filter(c => c !== val);
+                    filterProducts();
+                });
+            });
+
+            // Size Btns
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    btn.classList.toggle('bg-white');
+                    btn.classList.toggle('text-black');
+                    const val = btn.dataset.value;
+                    if (state.filters.sizes.includes(val)) {
+                        state.filters.sizes = state.filters.sizes.filter(s => s !== val);
+                    } else {
+                        state.filters.sizes.push(val);
+                    }
+                    filterProducts();
+                });
+            });
+
+            // Price Range
+            const rng = document.getElementById('price-range');
+            rng.addEventListener('input', (e) => {
+                state.filters.maxPrice = Number(e.target.value);
+                document.getElementById('price-label').innerText = `< ${formatIDR(state.filters.maxPrice)}`;
+                filterProducts();
+            });
+
+            // Search
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                state.search = e.target.value;
+                filterProducts();
+            });
+
+            // Sort
+            document.getElementById('sort-select').addEventListener('change', (e) => {
+                state.sort = e.target.value;
+                applySort();
+            });
+
+            // Stock
+            document.getElementById('stock-check').addEventListener('change', (e) => {
+                state.filters.inStockOnly = e.target.checked;
+                filterProducts();
+            });
+        }
+
+        function clearFilters() {
+            // Reset state
+            state.filters.categories = [];
+            state.filters.sizes = [];
+            state.filters.maxPrice = 2000000;
+            state.filters.inStockOnly = false;
+            state.search = '';
+            
+            // Reset UI
+            document.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+            document.querySelectorAll('.size-btn').forEach(b => { b.classList.remove('bg-white', 'text-black'); });
+            document.getElementById('price-range').value = 2000000;
+            document.getElementById('price-label').innerText = 'Rp 2.000.000+';
+            document.getElementById('search-input').value = '';
+            
+            filterProducts();
+        }
+
+        function toggleView() {
+            state.view = state.view === 'grid' ? 'list' : 'grid';
+            renderProducts();
+        }
+
+        // --- CART LOGIC ---
+
+        function addToCart(id, size, qty = 1) {
+            const p = state.products.find(x => x.id === id);
+            if (!p || !p.inStock) return;
+
+            const existing = state.cart.find(item => item.id === id && item.size === size);
+            if (existing) {
+                existing.qty += qty;
+            } else {
+                state.cart.push({ ...p, size, qty });
+            }
+            
+            saveCart();
+            updateCartUI();
+            toggleCart(true); // Open drawer
+        }
+
+        function removeFromCart(id, size) {
+            state.cart = state.cart.filter(item => !(item.id === id && item.size === size));
+            saveCart();
+            updateCartUI();
+        }
+
+        function updateItemQty(id, size, change) {
+            const item = state.cart.find(i => i.id === id && i.size === size);
+            if (item) {
+                item.qty += change;
+                if (item.qty < 1) item.qty = 1;
+                saveCart();
+                updateCartUI();
+            }
+        }
+
+        function saveCart() {
+            localStorage.setItem('dc_cart', JSON.stringify(state.cart));
+        }
+
+        function updateCartUI() {
+            const container = document.getElementById('cart-items');
+            const badge = document.getElementById('cart-badge');
+            
+            // Badge
+            const totalItems = state.cart.reduce((sum, i) => sum + i.qty, 0);
+            badge.innerText = totalItems;
+            gsap.to(badge, { opacity: totalItems > 0 ? 1 : 0, scale: totalItems > 0 ? 1 : 0 });
+
+            // Items
+            if (state.cart.length === 0) {
+                container.innerHTML = `<div class="text-center text-gray-500 mt-20 flex flex-col items-center"><span class="text-4xl mb-2 opacity-20">ø</span>Your cart is empty.</div>`;
+                document.getElementById('cart-subtotal').innerText = formatIDR(0);
+                document.getElementById('cart-total').innerText = formatIDR(0);
+                return;
+            }
+
+            let subtotal = 0;
+            container.innerHTML = state.cart.map(item => {
+                subtotal += item.price * item.qty;
+                return `
+                <div class="flex gap-4 items-start animate-fade-in">
+                    <div class="w-20 h-24 bg-gray-800 gradient-mesh border border-white/10 flex-shrink-0"></div>
+                    <div class="flex-1">
+                        <div class="flex justify-between">
+                            <h4 class="font-serif italic">${item.name}</h4>
+                            <button onclick="removeFromCart(${item.id}, '${item.size}')" class="text-gray-500 hover:text-red-500 text-xs">&times;</button>
+                        </div>
+                        <p class="text-xs text-gray-500 mb-2">${item.size} / ${item.category}</p>
+                        <div class="flex justify-between items-center mt-2">
+                            <div class="flex border border-white/20">
+                                <button class="px-2 py-1 text-xs hover:bg-white/10" onclick="updateItemQty(${item.id}, '${item.size}', -1)">-</button>
+                                <span class="px-2 py-1 text-xs w-6 text-center">${item.qty}</span>
+                                <button class="px-2 py-1 text-xs hover:bg-white/10" onclick="updateItemQty(${item.id}, '${item.size}', 1)">+</button>
+                            </div>
+                            <span class="text-sm">${formatIDR(item.price * item.qty)}</span>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            document.getElementById('cart-subtotal').innerText = formatIDR(subtotal);
+            document.getElementById('cart-total').innerText = formatIDR(subtotal);
+        }
+
+        function toggleCart(show) {
+            const drawer = document.getElementById('cart-drawer');
+            if (show) {
+                drawer.classList.remove('translate-x-full');
+            } else {
+                drawer.classList.add('translate-x-full');
+            }
+        }
+
+        // --- QUICK VIEW MODAL ---
+
+        function openQuickView(id) {
+            const p = state.products.find(x => x.id === id);
+            if (!p) return;
+            state.modalProduct = p;
+            state.modalQty = 1;
+
+            // Populate Data
+            document.getElementById('qv-id').innerText = p.id.toString().padStart(3, '0');
+            document.getElementById('qv-name').innerText = p.name;
+            document.getElementById('qv-price').innerText = formatIDR(p.price);
+            document.getElementById('qv-qty').innerText = 1;
+            
+            // Sizes
+            const sizesHtml = p.sizes.map((s, i) => `
+                <label class="cursor-pointer">
+                    <input type="radio" name="qv-size" value="${s}" class="peer sr-only" ${i === 0 ? 'checked' : ''}>
+                    <span class="block w-10 h-10 flex items-center justify-center border border-white/20 text-xs peer-checked:bg-white peer-checked:text-black hover:border-white transition-all">${s}</span>
+                </label>
+            `).join('');
+            document.getElementById('qv-sizes').innerHTML = sizesHtml;
+
+            // Stock Check
+            const btn = document.getElementById('qv-add-btn');
+            if (p.inStock) {
+                btn.disabled = false;
+                btn.innerText = "Add to Cart";
+                btn.onclick = () => {
+                    const size = document.querySelector('input[name="qv-size"]:checked').value;
+                    addToCart(p.id, size, state.modalQty);
+                    closeModal();
+                };
+            } else {
+                btn.disabled = true;
+                btn.innerText = "Sold Out";
+            }
+
+            // Show
+            const modal = document.getElementById('qv-modal');
+            modal.classList.remove('hidden');
+            modal.showModal();
+            
+            // Animation
+            gsap.to('#qv-content', { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(1.1)' });
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('qv-modal');
+            gsap.to('#qv-content', { 
+                opacity: 0, scale: 0.95, duration: 0.2, 
+                onComplete: () => {
+                    modal.close();
+                    modal.classList.add('hidden');
+                }
+            });
+        }
+
+        function updateQvQty(change) {
+            state.modalQty += change;
+            if (state.modalQty < 1) state.modalQty = 1;
+            document.getElementById('qv-qty').innerText = state.modalQty;
+        }
+
+        // --- MOBILE UI UTILS ---
+        function toggleFilterMobile() {
+            const panel = document.getElementById('filter-panel');
+            const backdrop = document.getElementById('filter-backdrop');
+            
+            if (panel.classList.contains('-translate-x-full')) {
+                panel.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+                setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+            } else {
+                panel.classList.add('-translate-x-full');
+                backdrop.classList.add('opacity-0');
+                setTimeout(() => backdrop.classList.add('hidden'), 300);
+            }
+        }
+
+        // Close modal listeners
+        document.getElementById('qv-close').addEventListener('click', closeModal);
+        document.getElementById('qv-modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('qv-modal')) closeModal();
+        });
+
+        // Scroll Progress
+        window.addEventListener('scroll', () => {
+            const scroll = document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (scroll / height) * 100;
+            const bar = document.getElementById('scroll-progress');
+            bar.style.width = scrolled + '%';
+            bar.style.opacity = scrolled > 1 ? 1 : 0;
+        });
+
+        // Start
+        init();
+
+    </script>
+</body>
+</html>

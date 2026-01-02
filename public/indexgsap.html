@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth antialiased selection:bg-white selection:text-black">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DifferentClubs | Editorial Fashion</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-black': '#0a0a0a',
+                        'brand-gray': '#1a1a1a',
+                        'brand-light': '#f0f0f0',
+                        'brand-accent': '#333333'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    cursor: {
+                        'none': 'none',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+
+        /* Grain Overlay */
+        .grain-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E");
+        }
+
+        /* Text Split Utilities */
+        .char {
+            display: inline-block;
+            white-space: pre;
+            opacity: 0; /* Hidden initially for animation */
+        }
+        
+        /* Cursor */
+        #cursor-follower {
+            pointer-events: none;
+            mix-blend-mode: difference;
+            z-index: 9999;
+        }
+
+        /* Custom Marquee */
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: marquee 20s linear infinite;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Glass Utility */
+        .glass {
+            background: rgba(10, 10, 10, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="bg-brand-black text-brand-light overflow-x-hidden cursor-none">
+
+    <div class="grain-overlay"></div>
+
+    <div id="cursor-follower" class="fixed top-0 left-0 w-4 h-4 bg-white rounded-full transition-transform duration-100 ease-out hidden md:block"></div>
+
+    <div id="loader" class="fixed inset-0 z-[100] bg-brand-black flex items-center justify-center">
+        <div class="flex flex-col items-center">
+            <div class="text-xs uppercase tracking-[0.5em] mb-4">Loading Collection</div>
+            <div class="w-48 h-[1px] bg-gray-800 relative overflow-hidden">
+                <div id="loader-bar" class="absolute top-0 left-0 h-full w-0 bg-white"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="fixed top-0 left-0 w-full h-[2px] bg-transparent z-50">
+        <div id="scroll-progress" class="h-full bg-white w-0"></div>
+    </div>
+
+    <nav id="navbar" class="fixed top-0 w-full z-40 transition-all duration-300 py-6 px-6 md:px-12 flex justify-between items-center mix-blend-difference">
+        <a href="#" class="text-xl font-serif italic font-bold tracking-tighter hover:text-gray-300 transition-colors">DifferentClubs</a>
+        
+        <div class="hidden md:flex gap-8 text-xs uppercase tracking-widest font-medium">
+            <a href="#about" class="hover:line-through decoration-1 underline-offset-4 transition-all magnet-btn">Manifesto</a>
+            <a href="#lookbook-section" class="hover:line-through decoration-1 underline-offset-4 transition-all magnet-btn">Lookbook</a>
+            <a href="#products" class="hover:line-through decoration-1 underline-offset-4 transition-all magnet-btn">Shop</a>
+            <a href="#community" class="hover:line-through decoration-1 underline-offset-4 transition-all magnet-btn">Join</a>
+        </div>
+
+        <button id="menu-btn" class="md:hidden text-sm uppercase magnet-btn">Menu</button>
+    </nav>
+
+    <main>
+        <section id="hero" class="relative h-screen w-full flex items-center justify-center overflow-hidden">
+            <div class="absolute inset-0 opacity-20">
+                <div class="absolute top-1/4 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white to-transparent transform -skew-y-3"></div>
+                <div class="absolute bottom-1/4 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white to-transparent transform skew-y-3"></div>
+            </div>
+
+            <div class="relative z-10 text-center px-4">
+                <p class="hero-sub text-xs md:text-sm uppercase tracking-[0.4em] mb-6 text-gray-400 opacity-0 transform translate-y-4">Est. 2026 // Global</p>
+                <h1 id="hero-title" class="text-6xl md:text-8xl lg:text-9xl font-serif italic mb-8 leading-none mix-blend-overlay">DifferentClubs</h1>
+                <div class="hero-cta opacity-0 mt-8 flex flex-col md:flex-row gap-6 justify-center items-center">
+                    <a href="#lookbook-section" class="px-8 py-3 border border-white/20 hover:bg-white hover:text-black transition-all duration-500 uppercase text-xs tracking-widest magnet-btn">Explore Collection</a>
+                    <a href="#about" class="text-xs uppercase tracking-widest border-b border-transparent hover:border-white transition-all pb-1 magnet-btn">Read Manifesto</a>
+                </div>
+            </div>
+            
+            <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-2 opacity-50">
+                <span class="text-[10px] uppercase tracking-widest">Scroll</span>
+                <div class="w-[1px] h-12 bg-gradient-to-b from-white to-transparent"></div>
+            </div>
+        </section>
+
+        <section id="about" class="min-h-screen py-24 px-6 md:px-12 flex items-center bg-brand-black relative">
+            <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+                <div class="relative">
+                    <div class="absolute -top-10 -left-10 text-[10rem] font-serif opacity-5 leading-none">"</div>
+                    <h2 class="split-text text-3xl md:text-5xl font-light leading-snug">
+                        Fashion is not just about clothes. It is a form of <span class="font-serif italic text-white">rebellion</span> against the ordinary.
+                    </h2>
+                </div>
+                <div class="text-gray-400 text-sm md:text-base leading-relaxed space-y-6">
+                    <p class="reveal-para transform translate-y-8 opacity-0">
+                        At DifferentClubs, we deconstruct the traditional boundaries of streetwear and tailoring. We believe in the brutal honesty of monochrome and the subtle complexity of texture.
+                    </p>
+                    <p class="reveal-para transform translate-y-8 opacity-0 transition-delay-200">
+                        Designed in the void, crafted for the concrete jungle. Our drop system ensures exclusivity, while our community ensures belonging.
+                    </p>
+                    <div class="pt-4 reveal-para transform translate-y-8 opacity-0">
+                        <span class="block w-16 h-[1px] bg-white mb-2"></span>
+                        <span class="text-xs uppercase tracking-widest text-white">The Directors</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="lookbook-section" class="h-screen overflow-hidden relative bg-brand-gray">
+            <div class="absolute top-8 left-8 md:left-12 z-20 mix-blend-difference">
+                <h3 class="text-xs uppercase tracking-widest border-b border-white pb-1">Drop 01 // Lookbook</h3>
+            </div>
+            
+            <div id="lookbook-wrapper" class="h-full flex items-center pl-12 md:pl-24 gap-12 md:gap-24 w-max will-change-transform">
+                
+                <div class="look-card relative group w-[70vw] md:w-[25vw] h-[60vh] flex-shrink-0 cursor-pointer perspective-1000">
+                    <div class="card-inner w-full h-full bg-gradient-to-br from-[#2a2a2a] to-black border border-white/10 relative overflow-hidden transition-transform duration-500 ease-out">
+                        <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
+                        <div class="absolute bottom-0 left-0 p-6 w-full glass transform translate-y-full group-hover:translate-y-0 transition-transform duration-500">
+                            <h4 class="font-serif italic text-2xl">The Void Coat</h4>
+                            <p class="text-[10px] uppercase tracking-widest mt-1">Wool / Oversized</p>
+                        </div>
+                        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-64 border border-white/20 rounded-full blur-xl group-hover:blur-md transition-all duration-700"></div>
+                    </div>
+                    <div class="mt-4 flex justify-between items-baseline opacity-50 group-hover:opacity-100 transition-opacity">
+                        <span class="text-xs font-mono">001</span>
+                        <span class="text-xs uppercase">Tailored</span>
+                    </div>
+                </div>
+
+                <div class="look-card relative group w-[70vw] md:w-[25vw] h-[60vh] flex-shrink-0 cursor-pointer perspective-1000">
+                    <div class="card-inner w-full h-full bg-gradient-to-bl from-[#1a1a1a] to-[#050505] border border-white/10 relative overflow-hidden transition-transform duration-500 ease-out">
+                        <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
+                        <div class="absolute bottom-0 left-0 p-6 w-full glass transform translate-y-full group-hover:translate-y-0 transition-transform duration-500">
+                            <h4 class="font-serif italic text-2xl">Structure Vest</h4>
+                            <p class="text-[10px] uppercase tracking-widest mt-1">Technical / Nylon</p>
+                        </div>
+                         <div class="absolute top-10 right-10 w-20 h-20 bg-white/5 rotate-45 backdrop-blur-sm"></div>
+                    </div>
+                    <div class="mt-4 flex justify-between items-baseline opacity-50 group-hover:opacity-100 transition-opacity">
+                        <span class="text-xs font-mono">002</span>
+                        <span class="text-xs uppercase">Utility</span>
+                    </div>
+                </div>
+
+                 <div class="look-card relative group w-[70vw] md:w-[25vw] h-[60vh] flex-shrink-0 cursor-pointer perspective-1000">
+                    <div class="card-inner w-full h-full bg-gradient-to-tr from-[#222] to-black border border-white/10 relative overflow-hidden transition-transform duration-500 ease-out">
+                        <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
+                        <div class="absolute bottom-0 left-0 p-6 w-full glass transform translate-y-full group-hover:translate-y-0 transition-transform duration-500">
+                            <h4 class="font-serif italic text-2xl">Pleated Wide</h4>
+                            <p class="text-[10px] uppercase tracking-widest mt-1">Cotton / Flow</p>
+                        </div>
+                        <div class="absolute bottom-20 left-10 w-full h-[1px] bg-white/20"></div>
+                    </div>
+                    <div class="mt-4 flex justify-between items-baseline opacity-50 group-hover:opacity-100 transition-opacity">
+                        <span class="text-xs font-mono">003</span>
+                        <span class="text-xs uppercase">Bottoms</span>
+                    </div>
+                </div>
+
+                <div class="look-card relative group w-[70vw] md:w-[25vw] h-[60vh] flex-shrink-0 cursor-pointer perspective-1000">
+                    <div class="card-inner w-full h-full bg-gradient-to-b from-[#333] to-[#111] border border-white/10 relative overflow-hidden transition-transform duration-500 ease-out">
+                        <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
+                        <div class="absolute bottom-0 left-0 p-6 w-full glass transform translate-y-full group-hover:translate-y-0 transition-transform duration-500">
+                            <h4 class="font-serif italic text-2xl">Accessory Pack</h4>
+                            <p class="text-[10px] uppercase tracking-widest mt-1">Leather / Silver</p>
+                        </div>
+                        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-40 h-40 border rounded-full border-white/10"></div>
+                    </div>
+                    <div class="mt-4 flex justify-between items-baseline opacity-50 group-hover:opacity-100 transition-opacity">
+                        <span class="text-xs font-mono">004</span>
+                        <span class="text-xs uppercase">Details</span>
+                    </div>
+                </div>
+
+                <div class="w-[10vw]"></div>
+            </div>
+        </section>
+
+        <section id="products" class="py-32 px-6 md:px-12 min-h-screen bg-brand-black">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row justify-between items-end mb-16 border-b border-white/10 pb-6">
+                    <h2 class="text-4xl md:text-5xl font-serif italic">Archive</h2>
+                    
+                    <div class="flex flex-wrap gap-4 mt-8 md:mt-0" id="product-filters">
+                        <button class="filter-btn text-xs uppercase tracking-widest hover:text-white text-white transition-colors" data-filter="all">[ All ]</button>
+                        <button class="filter-btn text-xs uppercase tracking-widest hover:text-white text-gray-500 transition-colors" data-filter="outer">[ Outerwear ]</button>
+                        <button class="filter-btn text-xs uppercase tracking-widest hover:text-white text-gray-500 transition-colors" data-filter="tops">[ Tops ]</button>
+                        <button class="filter-btn text-xs uppercase tracking-widest hover:text-white text-gray-500 transition-colors" data-filter="acc">[ Acc ]</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="product-grid">
+                    <div class="product-card group" data-category="outer">
+                        <div class="aspect-[3/4] bg-[#111] border border-white/5 relative overflow-hidden mb-4">
+                            <div class="absolute inset-0 bg-gradient-to-tr from-black via-transparent to-transparent opacity-80 z-10"></div>
+                            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20">
+                                <button class="px-6 py-2 bg-white text-black text-xs uppercase tracking-widest hover:bg-gray-200">View</button>
+                            </div>
+                            <div class="w-full h-full bg-[#151515] group-hover:scale-105 transition-transform duration-700"></div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-lg font-serif italic">Nocturnal Parka</h3>
+                                <p class="text-xs text-gray-500 mt-1">Water Resistant</p>
+                            </div>
+                            <span class="text-sm">$ 450</span>
+                        </div>
+                    </div>
+
+                    <div class="product-card group" data-category="tops">
+                        <div class="aspect-[3/4] bg-[#111] border border-white/5 relative overflow-hidden mb-4">
+                             <div class="absolute inset-0 bg-gradient-to-tr from-black via-transparent to-transparent opacity-80 z-10"></div>
+                            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20">
+                                <button class="px-6 py-2 bg-white text-black text-xs uppercase tracking-widest hover:bg-gray-200">View</button>
+                            </div>
+                            <div class="w-full h-full bg-[#181818] group-hover:scale-105 transition-transform duration-700"></div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-lg font-serif italic">Asymmetric Tee</h3>
+                                <p class="text-xs text-gray-500 mt-1">Heavy Cotton</p>
+                            </div>
+                            <span class="text-sm">$ 120</span>
+                        </div>
+                    </div>
+
+                    <div class="product-card group" data-category="acc">
+                        <div class="aspect-[3/4] bg-[#111] border border-white/5 relative overflow-hidden mb-4">
+                             <div class="absolute inset-0 bg-gradient-to-tr from-black via-transparent to-transparent opacity-80 z-10"></div>
+                            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20">
+                                <button class="px-6 py-2 bg-white text-black text-xs uppercase tracking-widest hover:bg-gray-200">View</button>
+                            </div>
+                            <div class="w-full h-full bg-[#1a1a1a] group-hover:scale-105 transition-transform duration-700"></div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-lg font-serif italic">Silver Chain</h3>
+                                <p class="text-xs text-gray-500 mt-1">925 Sterling</p>
+                            </div>
+                            <span class="text-sm">$ 280</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="timeline-section" class="h-screen overflow-hidden relative bg-brand-black border-t border-white/10">
+            <div class="absolute top-1/2 left-0 w-full h-[1px] bg-white/10 z-0"></div>
+            <div class="absolute top-1/2 left-0 h-[1px] bg-white z-0" id="timeline-progress" style="width: 0;"></div>
+
+            <div id="timeline-wrapper" class="h-full flex items-center pl-[50vw] gap-[50vw] w-max z-10">
+                
+                <div class="timeline-point w-80 relative">
+                    <div class="text-[10rem] font-bold text-white/5 absolute -top-20 -left-10 font-serif">24</div>
+                    <div class="relative z-10">
+                        <span class="text-xs uppercase tracking-widest text-gray-400">Foundation</span>
+                        <h3 class="text-3xl font-serif italic mt-2 mb-4 reveal-timeline-text">The Inception</h3>
+                        <p class="text-sm text-gray-400">Concept drafted in minimalism. The first sketch of the void coat created in a basement studio.</p>
+                    </div>
+                    <div class="absolute -bottom-16 left-0 w-2 h-2 bg-white rounded-full"></div>
+                </div>
+
+                <div class="timeline-point w-80 relative">
+                    <div class="text-[10rem] font-bold text-white/5 absolute -top-20 -left-10 font-serif">25</div>
+                    <div class="relative z-10">
+                        <span class="text-xs uppercase tracking-widest text-gray-400">Expansion</span>
+                        <h3 class="text-3xl font-serif italic mt-2 mb-4 reveal-timeline-text">First Drop</h3>
+                        <p class="text-sm text-gray-400">Sold out in minutes. The community grew from local to global overnight. Strict monochrome policy adopted.</p>
+                    </div>
+                    <div class="absolute -bottom-16 left-0 w-2 h-2 bg-white rounded-full"></div>
+                </div>
+
+                <div class="timeline-point w-80 relative">
+                     <div class="text-[10rem] font-bold text-white/5 absolute -top-20 -left-10 font-serif">26</div>
+                    <div class="relative z-10">
+                        <span class="text-xs uppercase tracking-widest text-gray-400">Present</span>
+                        <h3 class="text-3xl font-serif italic mt-2 mb-4 reveal-timeline-text">Global Takeover</h3>
+                        <p class="text-sm text-gray-400">Opening flagships in brutalist architectures. Collaborations with digital artists and sculptors.</p>
+                    </div>
+                    <div class="absolute -bottom-16 left-0 w-2 h-2 bg-white rounded-full"></div>
+                </div>
+
+                 <div class="w-[50vw]"></div>
+            </div>
+        </section>
+
+        <section id="community" class="py-32 px-6 md:px-12 bg-zinc-900 border-t border-white/5">
+            <div class="max-w-7xl mx-auto text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-serif italic mb-4">Membership Tiers</h2>
+                <p class="text-gray-400">Join the inner circle.</p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-6 max-w-5xl mx-auto h-auto md:h-96">
+                <div class="flex-1 bg-black border border-white/10 p-8 flex flex-col justify-between hover:flex-[1.5] transition-all duration-500 group cursor-pointer">
+                    <div>
+                        <h3 class="text-xl uppercase tracking-widest text-gray-400 group-hover:text-white transition-colors">Supporter</h3>
+                        <div class="w-8 h-[1px] bg-white/20 my-4 group-hover:w-full transition-all duration-500"></div>
+                        <ul class="text-sm text-gray-500 space-y-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                            <li>Early Access</li>
+                            <li>Newsletter</li>
+                        </ul>
+                    </div>
+                    <div class="text-3xl font-serif mt-8">Free</div>
+                </div>
+
+                <div class="flex-1 bg-white text-black p-8 flex flex-col justify-between hover:flex-[1.5] transition-all duration-500 group cursor-pointer relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-16 h-16 bg-black opacity-5 rounded-bl-full"></div>
+                    <div>
+                        <h3 class="text-xl uppercase tracking-widest font-bold">Member</h3>
+                        <div class="w-8 h-[1px] bg-black/20 my-4 group-hover:w-full transition-all duration-500"></div>
+                        <ul class="text-sm space-y-2 font-medium">
+                            <li>Lookbook Preview</li>
+                            <li>10% Off Drops</li>
+                            <li>Private Discord</li>
+                        </ul>
+                    </div>
+                    <div class="text-3xl font-serif mt-8">$15/mo</div>
+                </div>
+
+                 <div class="flex-1 bg-black border border-white/10 p-8 flex flex-col justify-between hover:flex-[1.5] transition-all duration-500 group cursor-pointer">
+                    <div>
+                        <h3 class="text-xl uppercase tracking-widest text-gray-400 group-hover:text-white transition-colors">Patron</h3>
+                        <div class="w-8 h-[1px] bg-white/20 my-4 group-hover:w-full transition-all duration-500"></div>
+                        <ul class="text-sm text-gray-500 space-y-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                            <li>Custom Tailoring</li>
+                            <li>Event Invites</li>
+                            <li>Director Access</li>
+                        </ul>
+                    </div>
+                    <div class="text-3xl font-serif mt-8 text-white">$50/mo</div>
+                </div>
+            </div>
+
+            <div class="text-center mt-12">
+                <button id="open-modal" class="px-10 py-4 border border-white hover:bg-white hover:text-black transition-colors uppercase tracking-[0.2em] text-xs magnet-btn">
+                    Apply for Membership
+                </button>
+            </div>
+        </section>
+
+        <footer id="contact" class="bg-black pt-24 pb-12 border-t border-white/10">
+            <div class="max-w-7xl mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-12 mb-24">
+                <div>
+                    <h2 class="text-3xl font-serif italic mb-6">Contact Us</h2>
+                    <form class="space-y-6 max-w-md">
+                        <div class="relative group">
+                            <input type="text" placeholder="Name" class="w-full bg-transparent border-b border-white/20 py-3 focus:outline-none focus:border-white transition-colors placeholder-gray-600">
+                        </div>
+                        <div class="relative group">
+                            <input type="email" placeholder="Email" class="w-full bg-transparent border-b border-white/20 py-3 focus:outline-none focus:border-white transition-colors placeholder-gray-600">
+                        </div>
+                        <div class="relative group">
+                            <textarea placeholder="Message" rows="2" class="w-full bg-transparent border-b border-white/20 py-3 focus:outline-none focus:border-white transition-colors placeholder-gray-600 resize-none"></textarea>
+                        </div>
+                        <button type="button" class="text-xs uppercase tracking-widest hover:text-gray-400 transition-colors">Send Transmission -></button>
+                    </form>
+                </div>
+                <div class="flex flex-col justify-between">
+                    <div class="grid grid-cols-2 gap-8 text-sm text-gray-400">
+                        <ul>
+                            <li class="uppercase text-xs text-white mb-4 tracking-widest">Socials</li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Instagram</a></li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Twitter</a></li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Behance</a></li>
+                        </ul>
+                        <ul>
+                            <li class="uppercase text-xs text-white mb-4 tracking-widest">Legal</li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Privacy</a></li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Terms</a></li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Returns</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-y border-white/10 py-4 mb-8 marquee-container">
+                <div class="marquee-content text-6xl md:text-8xl font-serif italic text-white/10 whitespace-nowrap">
+                    DIFFERENTCLUBS &nbsp;—&nbsp; REDEFINE SILHOUETTE &nbsp;—&nbsp; MONOCHROME AESTHETIC &nbsp;—&nbsp; NOISE & GRAIN &nbsp;—&nbsp; DIFFERENTCLUBS &nbsp;—&nbsp;
+                </div>
+            </div>
+
+            <div class="text-center text-[10px] uppercase tracking-widest text-gray-600">
+                &copy; 2026 DifferentClubs. Engineered for the future.
+            </div>
+        </footer>
+
+        <dialog id="modal" class="bg-transparent p-0 w-full h-full max-w-none max-h-none fixed inset-0 z-[1000] backdrop:bg-black/80 backdrop:backdrop-blur-sm open:flex items-center justify-center hidden">
+            <div class="bg-brand-gray border border-white/10 p-8 md:p-12 w-full max-w-lg relative shadow-2xl transform scale-95 opacity-0 transition-all duration-300" id="modal-box">
+                <button id="close-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl">&times;</button>
+                <h2 class="text-2xl font-serif italic mb-2">Join the Club</h2>
+                <p class="text-sm text-gray-400 mb-6">Enter your details to begin the initiation process.</p>
+                <form method="dialog" class="space-y-4">
+                    <input type="email" placeholder="Email Address" class="w-full bg-black/50 border border-white/10 p-3 text-white focus:outline-none focus:border-white/50">
+                    <button class="w-full py-3 bg-white text-black text-xs uppercase tracking-widest hover:bg-gray-200">Submit Application</button>
+                </form>
+            </div>
+        </dialog>
+
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        // REGISTER PLUGINS
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- UTILS ---
+
+        // Text Splitter (Letter by Letter)
+        function splitTextToSpans(element) {
+            if (!element) return;
+            const text = element.textContent;
+            element.innerHTML = '';
+            // Using spread operator to handle emojis/unicode if needed, 
+            // though standard split is fine for basic English.
+            // Replacing spaces with &nbsp; so they don't collapse
+            text.split('').forEach(char => {
+                const span = document.createElement('span');
+                span.className = 'char';
+                if (char === ' ') {
+                    span.innerHTML = '&nbsp;';
+                } else {
+                    span.textContent = char;
+                }
+                element.appendChild(span);
+            });
+        }
+
+        // --- INIT FUNCTIONS ---
+
+        function initLoader() {
+            const tl = gsap.timeline();
+            
+            // Progress Bar Animation
+            tl.to("#loader-bar", {
+                width: "100%",
+                duration: 1.5,
+                ease: "power2.inOut"
+            })
+            // Fade out loader
+            .to("#loader", {
+                yPercent: -100,
+                duration: 0.8,
+                ease: "power4.inOut"
+            })
+            // Hero Animations
+            .add(() => {
+                initHeroAnimations();
+            }, "-=0.3");
+        }
+
+        function initHeroAnimations() {
+            // Split Title
+            const title = document.getElementById('hero-title');
+            splitTextToSpans(title);
+            
+            const chars = title.querySelectorAll('.char');
+            
+            gsap.to(chars, {
+                opacity: 1,
+                y: 0,
+                stagger: 0.05,
+                duration: 0.8,
+                ease: "back.out(1.7)",
+                from: { y: 100, opacity: 0 }
+            });
+
+            gsap.to('.hero-sub', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                delay: 0.5,
+                ease: "power2.out"
+            });
+
+            gsap.to('.hero-cta', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                delay: 0.8,
+                ease: "power2.out"
+            });
+        }
+
+        function initScrollAnimations() {
+            // 1. Text Reveals in About Section
+            const splitElements = document.querySelectorAll('.split-text');
+            splitElements.forEach(el => {
+                splitTextToSpans(el);
+                gsap.fromTo(el.querySelectorAll('.char'), 
+                    { opacity: 0, y: 50 },
+                    {
+                        opacity: 1,
+                        y: 0,
+                        stagger: 0.02,
+                        duration: 0.6,
+                        ease: "power2.out",
+                        scrollTrigger: {
+                            trigger: el,
+                            start: "top 80%",
+                            toggleActions: "play none none reverse"
+                        }
+                    }
+                );
+            });
+
+            // Paragraph Reveals
+            gsap.utils.toArray('.reveal-para').forEach(el => {
+                gsap.to(el, {
+                    opacity: 1,
+                    y: 0,
+                    duration: 0.8,
+                    ease: "power2.out",
+                    scrollTrigger: {
+                        trigger: el,
+                        start: "top 85%"
+                    }
+                });
+            });
+
+            // 2. Horizontal Scroll (Lookbook)
+            const lookbookSection = document.getElementById("lookbook-section");
+            const lookbookWrapper = document.getElementById("lookbook-wrapper");
+            
+            if(window.matchMedia("(min-width: 768px)").matches) {
+                let getScrollAmount = () => -(lookbookWrapper.scrollWidth - window.innerWidth);
+                
+                const tween = gsap.to(lookbookWrapper, {
+                    x: getScrollAmount,
+                    ease: "none",
+                    scrollTrigger: {
+                        trigger: lookbookSection,
+                        start: "top top",
+                        end: () => `+=${lookbookWrapper.scrollWidth - window.innerWidth}`,
+                        pin: true,
+                        scrub: 1,
+                        invalidateOnRefresh: true
+                    }
+                });
+            }
+
+            // 3. Horizontal Scroll (Timeline)
+            const timelineSection = document.getElementById("timeline-section");
+            const timelineWrapper = document.getElementById("timeline-wrapper");
+            const timelineProgress = document.getElementById("timeline-progress");
+
+            if(window.matchMedia("(min-width: 768px)").matches) {
+                 let getTimelineScroll = () => -(timelineWrapper.scrollWidth - window.innerWidth);
+                 
+                 const tlTween = gsap.to(timelineWrapper, {
+                    x: getTimelineScroll,
+                    ease: "none",
+                    scrollTrigger: {
+                        trigger: timelineSection,
+                        start: "top top",
+                        end: () => `+=${timelineWrapper.scrollWidth}`, // Longer scroll for reading
+                        pin: true,
+                        scrub: 1,
+                        invalidateOnRefresh: true,
+                        onUpdate: (self) => {
+                            // Update the timeline progress line
+                            gsap.set(timelineProgress, { width: self.progress * 100 + "%" });
+                        }
+                    }
+                });
+
+                // Animate timeline text when they enter viewport during horizontal scroll
+                const timelinePoints = document.querySelectorAll('.timeline-point');
+                timelinePoints.forEach(point => {
+                    gsap.fromTo(point.querySelector('.reveal-timeline-text'), 
+                        { opacity: 0, x: 20 },
+                        { 
+                            opacity: 1, 
+                            x: 0,
+                            duration: 0.5,
+                            scrollTrigger: {
+                                trigger: point,
+                                containerAnimation: tlTween,
+                                start: "left center",
+                                toggleActions: "play none none reverse"
+                            }
+                        }
+                    );
+                });
+            }
+        }
+
+        function initNavbar() {
+            const nav = document.getElementById('navbar');
+            
+            ScrollTrigger.create({
+                start: "top -100",
+                onUpdate: (self) => {
+                    // Top Progress Bar
+                    const progress = document.getElementById('scroll-progress');
+                    const scrolled = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+                    progress.style.width = `${scrolled}%`;
+
+                    // Nav Style
+                    if (self.scroll() > 50) {
+                        nav.classList.add('glass', 'border-b', 'border-white/5', 'py-4');
+                        nav.classList.remove('py-6');
+                    } else {
+                        nav.classList.remove('glass', 'border-b', 'border-white/5', 'py-4');
+                        nav.classList.add('py-6');
+                    }
+                }
+            });
+        }
+
+        function initFilters() {
+            const buttons = document.querySelectorAll('.filter-btn');
+            const items = document.querySelectorAll('.product-card');
+
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const filter = btn.dataset.filter;
+                    
+                    // Active state
+                    buttons.forEach(b => b.classList.replace('text-white', 'text-gray-500'));
+                    btn.classList.replace('text-gray-500', 'text-white');
+
+                    // Filter Logic
+                    items.forEach(item => {
+                        const category = item.dataset.category;
+                        if (filter === 'all' || category === filter) {
+                            gsap.to(item, { autoAlpha: 1, scale: 1, display: 'block', duration: 0.4 });
+                        } else {
+                            gsap.to(item, { autoAlpha: 0, scale: 0.9, display: 'none', duration: 0.4 });
+                        }
+                    });
+                });
+            });
+        }
+
+        function initInteractions() {
+            // Magnet Effect on Buttons
+            const magnets = document.querySelectorAll('.magnet-btn');
+            magnets.forEach(btn => {
+                btn.addEventListener('mousemove', (e) => {
+                    const rect = btn.getBoundingClientRect();
+                    const x = e.clientX - rect.left - rect.width / 2;
+                    const y = e.clientY - rect.top - rect.height / 2;
+                    
+                    gsap.to(btn, { x: x * 0.3, y: y * 0.3, duration: 0.3, ease: "power2.out" });
+                });
+                
+                btn.addEventListener('mouseleave', () => {
+                    gsap.to(btn, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1, 0.3)" });
+                });
+            });
+
+            // Card Tilt Effect
+            const cards = document.querySelectorAll('.look-card');
+            cards.forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    
+                    const rotateX = ((y - centerY) / centerY) * -5; // max -5deg
+                    const rotateY = ((x - centerX) / centerX) * 5;  // max 5deg
+
+                    gsap.to(card.querySelector('.card-inner'), {
+                        rotationX: rotateX,
+                        rotationY: rotateY,
+                        duration: 0.5,
+                        ease: "power2.out"
+                    });
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    gsap.to(card.querySelector('.card-inner'), {
+                        rotationX: 0,
+                        rotationY: 0,
+                        duration: 0.5,
+                        ease: "power2.out"
+                    });
+                });
+            });
+        }
+
+        function initCursor() {
+            // Only active on desktop
+            if(!window.matchMedia("(min-width: 768px)").matches) return;
+
+            const cursor = document.getElementById('cursor-follower');
+            
+            document.addEventListener('mousemove', (e) => {
+                gsap.to(cursor, {
+                    x: e.clientX - 8,
+                    y: e.clientY - 8,
+                    duration: 0.1, // Slight lag for smooth feel
+                    ease: "power2.out"
+                });
+            });
+
+            // Hover states
+            const clickables = document.querySelectorAll('a, button, .look-card, .product-card');
+            clickables.forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    gsap.to(cursor, { scale: 3, duration: 0.3 });
+                });
+                el.addEventListener('mouseleave', () => {
+                    gsap.to(cursor, { scale: 1, duration: 0.3 });
+                });
+            });
+        }
+
+        function initModal() {
+            const modal = document.getElementById('modal');
+            const openBtn = document.getElementById('open-modal');
+            const closeBtn = document.getElementById('close-modal');
+            const modalBox = document.getElementById('modal-box');
+
+            openBtn.addEventListener('click', () => {
+                modal.classList.remove('hidden');
+                modal.showModal();
+                gsap.to(modalBox, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(1.2)" });
+            });
+
+            closeBtn.addEventListener('click', () => {
+                gsap.to(modalBox, { 
+                    scale: 0.95, 
+                    opacity: 0, 
+                    duration: 0.2, 
+                    onComplete: () => {
+                        modal.close();
+                        modal.classList.add('hidden');
+                    } 
+                });
+            });
+
+            // Close on backdrop click
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeBtn.click();
+                }
+            });
+        }
+
+        // --- MAIN EXECUTION ---
+        window.addEventListener('load', () => {
+            initLoader();
+            initNavbar();
+            initScrollAnimations();
+            initFilters();
+            initInteractions();
+            initCursor();
+            initModal();
+            
+            // Refresh scroll trigger to ensure pin positions are correct
+            ScrollTrigger.refresh();
+        });
+
+    </script>
+</body>
+</html>

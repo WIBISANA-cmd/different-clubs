@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DifferentClubs | Different is the uniform.</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Manual toggle
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Syne', 'sans-serif'],
+                    },
+                    colors: {
+                        ink: '#0b0b0c',
+                        paper: '#f2f2f2',
+                        silver: '#a1a1aa',
+                        concrete: '#27272a',
+                    },
+                    animation: {
+                        'marquee': 'marquee 25s linear infinite',
+                        'spin-slow': 'spin 12s linear infinite',
+                    },
+                    keyframes: {
+                        marquee: {
+                            '0%': { transform: 'translateX(0%)' },
+                            '100%': { transform: 'translateX(-100%)' },
+                        }
+                    },
+                    backgroundImage: {
+                        'noise': "url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22 opacity=%221%22/%3E%3C/svg%3E')",
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base Reset & Variables */
+        :root {
+            --cursor-size: 20px;
+        }
+
+        body {
+            /* Default Dark Mode (Ink) */
+            background-color: #0b0b0c;
+            color: #f2f2f2;
+            overflow-x: hidden;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        /* Paper Mode (Light) classes are handled via JS toggling 'light-mode' on body */
+        body.light-mode {
+            background-color: #f2f2f2;
+            color: #0b0b0c;
+        }
+        body.light-mode .border-concrete {
+            border-color: #d4d4d8; /* Zinc-300 */
+        }
+        body.light-mode .bg-concrete {
+            background-color: #e4e4e7; /* Zinc-200 */
+        }
+        body.light-mode .bg-ink {
+            background-color: #f2f2f2;
+        }
+
+        /* Noise Overlay */
+        .noise-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.05;
+            background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E');
+        }
+
+        /* Custom Cursor */
+        @media (pointer: fine) {
+            .custom-cursor {
+                position: fixed;
+                top: 0; left: 0;
+                width: var(--cursor-size);
+                height: var(--cursor-size);
+                border: 1px solid currentColor;
+                border-radius: 50%;
+                pointer-events: none;
+                transform: translate(-50%, -50%);
+                z-index: 10000;
+                transition: transform 0.1s ease, width 0.3s ease, height 0.3s ease, background-color 0.3s;
+                mix-blend-mode: difference;
+            }
+            .custom-cursor.hovered {
+                width: 50px;
+                height: 50px;
+                background-color: rgba(255, 255, 255, 0.1);
+                border-color: transparent;
+            }
+        }
+
+        /* Scroll Reveal Animation Classes */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        /* Stagger delays */
+        .delay-100 { transition-delay: 100ms; }
+        .delay-200 { transition-delay: 200ms; }
+        .delay-300 { transition-delay: 300ms; }
+
+        /* Loader */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background-color: #0b0b0c;
+            z-index: 10001;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #71717a;
+        }
+
+        /* Reduce Motion */
+        @media (prefers-reduced-motion: reduce) {
+            .reveal { transition: none; opacity: 1; transform: none; }
+            .animate-marquee { animation: none; }
+            .parallax-layer { transform: none !important; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-silver selection:text-ink">
+
+    <div class="noise-overlay"></div>
+    
+    <div class="custom-cursor hidden md:block" id="cursor"></div>
+
+    <div id="loader">
+        <div class="text-center">
+            <h1 class="font-display text-4xl md:text-6xl font-bold tracking-tighter uppercase animate-pulse">DifferentClubs</h1>
+            <p class="font-mono text-xs mt-2 text-silver uppercase tracking-widest">Loading Experience...</p>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 right-10 bg-white text-black px-6 py-4 rounded-sm shadow-2xl transform translate-y-24 transition-transform duration-500 z-[100] flex items-center gap-3 font-mono text-sm border-l-4 border-black">
+        <span class="text-xl">✓</span>
+        <span id="toast-msg">Action Successful</span>
+    </div>
+
+    <div class="w-full bg-silver text-ink overflow-hidden py-2 border-b border-concrete relative z-50">
+        <div class="whitespace-nowrap flex animate-marquee font-mono text-xs uppercase tracking-widest font-bold">
+            <span class="mx-8">Free Worldwide Shipping on Orders Over $200</span>
+            <span class="mx-8">•</span>
+            <span class="mx-8">New "Concrete Jungle" Collection Drop - 01.05.2025</span>
+            <span class="mx-8">•</span>
+            <span class="mx-8">Different is the uniform</span>
+            <span class="mx-8">•</span>
+            <span class="mx-8">Free Worldwide Shipping on Orders Over $200</span>
+            <span class="mx-8">•</span>
+            <span class="mx-8">New "Concrete Jungle" Collection Drop - 01.05.2025</span>
+            <span class="mx-8">•</span>
+            <span class="mx-8">Different is the uniform</span>
+        </div>
+    </div>
+
+    <nav id="navbar" class="fixed w-full top-[33px] z-40 transition-all duration-300 border-b border-transparent py-4">
+        <div class="container mx-auto px-6 flex justify-between items-center">
+            <a href="#" class="font-display font-black text-xl md:text-2xl tracking-tighter uppercase z-50 relative hover-trigger">
+                Diff/Clubs.
+            </a>
+
+            <div class="hidden md:flex items-center gap-8 font-mono text-xs uppercase tracking-widest">
+                <a href="#about" class="hover:text-silver transition-colors hover-trigger">About</a>
+                <a href="#collections" class="hover:text-silver transition-colors hover-trigger">Collections</a>
+                <a href="#lookbook" class="hover:text-silver transition-colors hover-trigger">Lookbook</a>
+                <a href="#stores" class="hover:text-silver transition-colors hover-trigger">Stores</a>
+                <a href="#journal" class="hover:text-silver transition-colors hover-trigger">Journal</a>
+            </div>
+
+            <div class="flex items-center gap-6 z-50 relative">
+                <button class="hover:text-silver hover-trigger" id="theme-toggle">
+                    <span class="sr-only">Toggle Theme</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0 0 20z"/></svg>
+                </button>
+                <button class="hover:text-silver hover-trigger relative">
+                    Cart (0)
+                </button>
+                <button id="mobile-menu-btn" class="md:hidden flex flex-col gap-1.5 hover-trigger">
+                    <span class="block w-6 h-0.5 bg-current transition-transform"></span>
+                    <span class="block w-6 h-0.5 bg-current transition-opacity"></span>
+                    <span class="block w-6 h-0.5 bg-current transition-transform"></span>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="fixed inset-0 bg-ink z-40 transform translate-x-full transition-transform duration-500 flex flex-col justify-center items-center gap-8 text-2xl font-display uppercase tracking-widest md:hidden">
+            <a href="#about" class="mobile-link">About</a>
+            <a href="#collections" class="mobile-link">Collections</a>
+            <a href="#lookbook" class="mobile-link">Lookbook</a>
+            <a href="#stores" class="mobile-link">Stores</a>
+            <a href="#contact" class="mobile-link">Contact</a>
+        </div>
+    </nav>
+
+    <header id="hero" class="relative w-full h-screen overflow-hidden flex items-center justify-center pt-20">
+        <div class="absolute inset-0 z-0 opacity-40 parallax-layer" data-speed="0.02">
+            <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-concrete rounded-full blur-[100px] opacity-50"></div>
+            <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-silver rounded-full blur-[120px] opacity-20"></div>
+        </div>
+        
+        <div class="container mx-auto px-6 relative z-10 text-center">
+            <p class="font-mono text-xs md:text-sm text-silver uppercase tracking-[0.3em] mb-4 reveal">Est. 2019 — Tokyo / Jakarta</p>
+            <h1 class="font-display text-5xl md:text-8xl lg:text-9xl font-black uppercase tracking-tighter leading-[0.9] mb-8 mix-blend-difference reveal delay-100">
+                Different <br> Is The <span class="text-transparent stroke-text" style="-webkit-text-stroke: 1px currentColor;">Uniform</span>
+            </h1>
+            <div class="flex flex-col md:flex-row gap-4 justify-center items-center reveal delay-200">
+                <a href="#collections" class="group relative px-8 py-3 bg-white text-black font-mono text-sm uppercase tracking-widest font-bold overflow-hidden hover-trigger">
+                    <span class="relative z-10 group-hover:text-white transition-colors duration-300">Explore Collection</span>
+                    <div class="absolute inset-0 bg-black transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300 ease-out"></div>
+                </a>
+                <button class="px-8 py-3 border border-current font-mono text-sm uppercase tracking-widest hover:bg-concrete/20 transition-colors hover-trigger">
+                    Watch Film
+                </button>
+            </div>
+        </div>
+
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-2 opacity-50 animate-bounce">
+            <span class="font-mono text-[10px] uppercase tracking-widest">Scroll</span>
+            <div class="w-[1px] h-12 bg-current"></div>
+        </div>
+    </header>
+
+    <main>
+        <section id="about" class="py-24 md:py-32 border-t border-concrete/20">
+            <div class="container mx-auto px-6">
+                <div class="grid md:grid-cols-2 gap-16 items-center">
+                    <div class="reveal">
+                        <h2 class="font-display text-4xl md:text-6xl font-bold uppercase leading-none mb-8">
+                            We don't follow trends.<br>We engineer <span class="text-silver">Atmosphere.</span>
+                        </h2>
+                        <div class="w-24 h-1 bg-silver mb-8"></div>
+                    </div>
+                    <div class="font-mono text-sm md:text-base leading-relaxed text-silver space-y-6 reveal delay-100">
+                        <p>
+                            DifferentClubs emerged from the shadows of urban monotony. We believe that clothing is not just fabric—it is architectural protection for the modern soul.
+                        </p>
+                        <p>
+                            Every stitch is calculated. Every silhouette is an act of rebellion. We utilize premium heavyweight cottons and technical nylons to create a uniform for the outliers.
+                        </p>
+                        
+                        <div class="grid grid-cols-3 gap-4 pt-8 border-t border-concrete/30">
+                            <div>
+                                <span class="block font-display text-3xl font-bold text-white counter" data-target="2019">0</span>
+                                <span class="text-xs uppercase tracking-wider">Founded</span>
+                            </div>
+                            <div>
+                                <span class="block font-display text-3xl font-bold text-white counter" data-target="12">0</span>
+                                <span class="text-xs uppercase tracking-wider">Drops/Year</span>
+                            </div>
+                            <div>
+                                <span class="block font-display text-3xl font-bold text-white counter" data-target="100">0</span>
+                                <span class="text-xs uppercase tracking-wider">% QC Check</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="collections" class="py-24 bg-concrete/5 border-y border-concrete/20">
+            <div class="container mx-auto px-6">
+                <div class="flex flex-col md:flex-row justify-between items-end mb-16 reveal">
+                    <div>
+                        <span class="font-mono text-xs text-silver uppercase tracking-widest">Shop</span>
+                        <h2 class="font-display text-4xl font-bold uppercase mt-2">Latest Drops</h2>
+                    </div>
+                    <div class="flex gap-4 mt-6 md:mt-0 font-mono text-xs uppercase tracking-wider overflow-x-auto pb-2 md:pb-0" id="collection-filters">
+                        <button class="filter-btn active border-b border-white pb-1" data-filter="all">All</button>
+                        <button class="filter-btn text-silver hover:text-white pb-1" data-filter="outerwear">Outerwear</button>
+                        <button class="filter-btn text-silver hover:text-white pb-1" data-filter="tops">Tops</button>
+                        <button class="filter-btn text-silver hover:text-white pb-1" data-filter="accessories">Accessories</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12" id="product-grid">
+                    <div class="product-card group cursor-pointer reveal hover-trigger" data-category="outerwear">
+                        <div class="relative overflow-hidden aspect-[3/4] bg-concrete/20 mb-4 rounded-sm border border-transparent group-hover:border-silver transition-all duration-300">
+                            <img src="https://images.unsplash.com/photo-1551488852-0847ec366330?q=80&w=800&auto=format&fit=crop" alt="Jacket" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 filter grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="px-6 py-2 bg-white text-black font-mono text-xs uppercase font-bold transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">Quick View</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-display text-lg uppercase font-bold">Void Bomber V2</h3>
+                                <p class="font-mono text-xs text-silver mt-1">Heavyweight Nylon</p>
+                            </div>
+                            <span class="font-mono text-sm">$189</span>
+                        </div>
+                    </div>
+
+                    <div class="product-card group cursor-pointer reveal delay-100 hover-trigger" data-category="tops">
+                        <div class="relative overflow-hidden aspect-[3/4] bg-concrete/20 mb-4 rounded-sm border border-transparent group-hover:border-silver transition-all duration-300">
+                            <img src="https://images.unsplash.com/photo-1503342394128-c104d54dba01?q=80&w=800&auto=format&fit=crop" alt="Tee" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 filter grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="px-6 py-2 bg-white text-black font-mono text-xs uppercase font-bold transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">Quick View</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-display text-lg uppercase font-bold">Oversized Silence Tee</h3>
+                                <p class="font-mono text-xs text-silver mt-1">300gsm Cotton</p>
+                            </div>
+                            <span class="font-mono text-sm">$45</span>
+                        </div>
+                    </div>
+
+                     <div class="product-card group cursor-pointer reveal delay-200 hover-trigger" data-category="accessories">
+                        <div class="relative overflow-hidden aspect-[3/4] bg-concrete/20 mb-4 rounded-sm border border-transparent group-hover:border-silver transition-all duration-300">
+                            <img src="https://images.unsplash.com/photo-1521223619409-8f859bb15e30?q=80&w=800&auto=format&fit=crop" alt="Cap" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 filter grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="px-6 py-2 bg-white text-black font-mono text-xs uppercase font-bold transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">Quick View</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-display text-lg uppercase font-bold">Utility Beanie</h3>
+                                <p class="font-mono text-xs text-silver mt-1">Merino Wool</p>
+                            </div>
+                            <span class="font-mono text-sm">$35</span>
+                        </div>
+                    </div>
+                    
+                    <div class="product-card group cursor-pointer reveal hover-trigger" data-category="outerwear">
+                        <div class="relative overflow-hidden aspect-[3/4] bg-concrete/20 mb-4 rounded-sm border border-transparent group-hover:border-silver transition-all duration-300">
+                            <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?q=80&w=800&auto=format&fit=crop" alt="Coat" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 filter grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="px-6 py-2 bg-white text-black font-mono text-xs uppercase font-bold transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">Quick View</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-display text-lg uppercase font-bold">Tech Trench</h3>
+                                <p class="font-mono text-xs text-silver mt-1">Waterproof Shell</p>
+                            </div>
+                            <span class="font-mono text-sm">$220</span>
+                        </div>
+                    </div>
+
+                    <div class="product-card group cursor-pointer reveal delay-100 hover-trigger" data-category="tops">
+                        <div class="relative overflow-hidden aspect-[3/4] bg-concrete/20 mb-4 rounded-sm border border-transparent group-hover:border-silver transition-all duration-300">
+                            <img src="https://images.unsplash.com/photo-1618354691373-d851c5c3a990?q=80&w=800&auto=format&fit=crop" alt="Hoodie" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 filter grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="px-6 py-2 bg-white text-black font-mono text-xs uppercase font-bold transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">Quick View</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-display text-lg uppercase font-bold">Core Hoodie</h3>
+                                <p class="font-mono text-xs text-silver mt-1">French Terry</p>
+                            </div>
+                            <span class="font-mono text-sm">$85</span>
+                        </div>
+                    </div>
+
+                    <div class="product-card group cursor-pointer reveal delay-200 hover-trigger" data-category="accessories">
+                        <div class="relative overflow-hidden aspect-[3/4] bg-concrete/20 mb-4 rounded-sm border border-transparent group-hover:border-silver transition-all duration-300">
+                            <img src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?q=80&w=800&auto=format&fit=crop" alt="Bag" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 filter grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="px-6 py-2 bg-white text-black font-mono text-xs uppercase font-bold transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">Quick View</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-display text-lg uppercase font-bold">Crossbody Pod</h3>
+                                <p class="font-mono text-xs text-silver mt-1">Ballistic Nylon</p>
+                            </div>
+                            <span class="font-mono text-sm">$60</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-16">
+                    <button class="text-sm font-mono uppercase tracking-widest border-b border-current pb-1 hover:text-silver transition-colors hover-trigger">View All Products</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="lookbook" class="py-24">
+            <div class="container mx-auto px-6">
+                 <div class="mb-12 text-center reveal">
+                    <span class="font-mono text-xs text-silver uppercase tracking-widest">Editorial</span>
+                    <h2 class="font-display text-4xl font-bold uppercase mt-2">Season 04: Concrete Jungle</h2>
+                </div>
+
+                <div class="columns-1 md:columns-2 lg:columns-3 gap-4 space-y-4">
+                    <div class="break-inside-avoid reveal hover-trigger group relative overflow-hidden cursor-zoom-in lightbox-trigger" data-src="https://images.unsplash.com/photo-1509631140800-1108518cc718?q=80&w=800&auto=format&fit=crop">
+                        <img src="https://images.unsplash.com/photo-1509631140800-1108518cc718?q=80&w=800&auto=format&fit=crop" class="w-full h-auto grayscale hover:grayscale-0 transition-all duration-700 transform hover:scale-105" alt="Look 1">
+                    </div>
+                    
+                    <div class="break-inside-avoid reveal delay-100 hover-trigger group relative overflow-hidden cursor-zoom-in lightbox-trigger" data-src="https://images.unsplash.com/photo-1536766820879-059fec98ec0a?q=80&w=800&auto=format&fit=crop">
+                         <img src="https://images.unsplash.com/photo-1536766820879-059fec98ec0a?q=80&w=800&auto=format&fit=crop" class="w-full h-auto grayscale hover:grayscale-0 transition-all duration-700 transform hover:scale-105" alt="Look 2">
+                    </div>
+
+                    <div class="break-inside-avoid reveal hover-trigger group relative overflow-hidden cursor-zoom-in lightbox-trigger" data-src="https://images.unsplash.com/photo-1617387556795-327c1f80dd03?q=80&w=800&auto=format&fit=crop">
+                         <img src="https://images.unsplash.com/photo-1617387556795-327c1f80dd03?q=80&w=800&auto=format&fit=crop" class="w-full h-auto grayscale hover:grayscale-0 transition-all duration-700 transform hover:scale-105" alt="Look 3">
+                    </div>
+
+                    <div class="break-inside-avoid reveal delay-200 hover-trigger group relative overflow-hidden cursor-zoom-in lightbox-trigger" data-src="https://images.unsplash.com/photo-1505022610485-0249ba5b3675?q=80&w=800&auto=format&fit=crop">
+                        <img src="https://images.unsplash.com/photo-1505022610485-0249ba5b3675?q=80&w=800&auto=format&fit=crop" class="w-full h-auto grayscale hover:grayscale-0 transition-all duration-700 transform hover:scale-105" alt="Look 4">
+                    </div>
+
+                    <div class="break-inside-avoid reveal hover-trigger group relative overflow-hidden cursor-zoom-in lightbox-trigger" data-src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?q=80&w=800&auto=format&fit=crop">
+                         <img src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?q=80&w=800&auto=format&fit=crop" class="w-full h-auto grayscale hover:grayscale-0 transition-all duration-700 transform hover:scale-105" alt="Look 5">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="stores" class="py-24 bg-concrete/10 border-y border-concrete/20">
+             <div class="container mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+                 <div class="reveal">
+                     <span class="font-mono text-xs text-silver uppercase tracking-widest">Locations</span>
+                     <h2 class="font-display text-4xl font-bold uppercase mt-2 mb-8">Visit Us</h2>
+                     
+                     <div class="space-y-8">
+                         <div class="group cursor-pointer hover-trigger">
+                             <h3 class="font-display text-xl uppercase font-bold group-hover:text-silver transition-colors">Jakarta Flagship</h3>
+                             <p class="font-mono text-sm text-silver mt-1">SCBD Lot 8, South Jakarta</p>
+                             <p class="font-mono text-xs text-gray-500 mt-1">Open: 10AM - 10PM</p>
+                         </div>
+                         <div class="group cursor-pointer hover-trigger">
+                             <h3 class="font-display text-xl uppercase font-bold group-hover:text-silver transition-colors">Bandung Space</h3>
+                             <p class="font-mono text-sm text-silver mt-1">Jl. Riau No. 105</p>
+                             <p class="font-mono text-xs text-gray-500 mt-1">Open: 09AM - 09PM</p>
+                         </div>
+                         <div class="group cursor-pointer hover-trigger">
+                             <h3 class="font-display text-xl uppercase font-bold group-hover:text-silver transition-colors">Bali Pop-Up</h3>
+                             <p class="font-mono text-sm text-silver mt-1">Canggu Shortcut, Villa 4</p>
+                             <p class="font-mono text-xs text-gray-500 mt-1">Open: 11AM - 08PM</p>
+                         </div>
+                     </div>
+                     
+                     <button onclick="alert('Opening map application...')" class="mt-8 px-6 py-3 border border-current font-mono text-xs uppercase tracking-widest hover:bg-white hover:text-black transition-colors hover-trigger">Get Directions</button>
+                 </div>
+                 
+                 <div class="h-96 w-full bg-[#111] relative overflow-hidden rounded-sm border border-concrete reveal delay-100 flex items-center justify-center">
+                     <div class="absolute inset-0" style="background-image: linear-gradient(#222 1px, transparent 1px), linear-gradient(90deg, #222 1px, transparent 1px); background-size: 40px 40px;"></div>
+                     <div class="relative z-10 flex flex-col items-center gap-2">
+                        <div class="w-4 h-4 bg-white rounded-full animate-ping absolute opacity-50"></div>
+                        <div class="w-3 h-3 bg-white rounded-full relative z-20"></div>
+                        <span class="font-mono text-[10px] bg-black px-2 py-0.5 border border-concrete">You are here</span>
+                     </div>
+                     <div class="absolute bottom-4 left-4 font-mono text-[10px] text-gray-500 uppercase">
+                         Lat: -6.2088 • Lng: 106.8456
+                     </div>
+                 </div>
+             </div>
+        </section>
+
+        <section id="sustainability" class="py-24">
+             <div class="container mx-auto px-6 max-w-4xl text-center">
+                 <div class="reveal">
+                    <h2 class="font-display text-3xl md:text-5xl font-bold uppercase mb-6">Conscious Uniform</h2>
+                    <p class="font-mono text-sm text-silver mb-12 max-w-2xl mx-auto">We are committed to reducing our footprint. Not because it's trendy, but because it's necessary.</p>
+                 </div>
+
+                 <div class="space-y-8 text-left font-mono text-xs uppercase tracking-widest">
+                     <div class="reveal delay-100">
+                         <div class="flex justify-between mb-2">
+                             <span>Recycled Packaging</span>
+                             <span>95%</span>
+                         </div>
+                         <div class="w-full h-2 bg-concrete rounded-full overflow-hidden">
+                             <div class="progress-bar h-full bg-white transition-all duration-[2000ms] ease-out w-0" data-width="95%"></div>
+                         </div>
+                     </div>
+                     
+                     <div class="reveal delay-200">
+                         <div class="flex justify-between mb-2">
+                             <span>Ethical Cotton Sourcing</span>
+                             <span>100%</span>
+                         </div>
+                         <div class="w-full h-2 bg-concrete rounded-full overflow-hidden">
+                             <div class="progress-bar h-full bg-white transition-all duration-[2000ms] ease-out w-0" data-width="100%"></div>
+                         </div>
+                     </div>
+
+                     <div class="reveal delay-300">
+                         <div class="flex justify-between mb-2">
+                             <span>Carbon Offset Shipping</span>
+                             <span>80%</span>
+                         </div>
+                         <div class="w-full h-2 bg-concrete rounded-full overflow-hidden">
+                             <div class="progress-bar h-full bg-white transition-all duration-[2000ms] ease-out w-0" data-width="80%"></div>
+                         </div>
+                     </div>
+                 </div>
+             </div>
+        </section>
+
+        <section id="journal" class="py-24 border-t border-concrete/20">
+             <div class="container mx-auto px-6">
+                 <div class="flex justify-between items-center mb-12 reveal">
+                     <h2 class="font-display text-4xl font-bold uppercase">Journal</h2>
+                     <a href="#" class="font-mono text-xs uppercase underline hover:text-silver">Read All</a>
+                 </div>
+
+                 <div class="grid md:grid-cols-3 gap-8">
+                     <article class="group cursor-pointer reveal hover-trigger">
+                         <div class="h-64 bg-concrete/30 mb-4 overflow-hidden rounded-sm relative">
+                             <img src="https://images.unsplash.com/photo-1542202229-7d9377a3a74e?q=80&w=600&auto=format&fit=crop" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 filter grayscale group-hover:grayscale-0" alt="Blog 1">
+                             <div class="absolute top-4 left-4 bg-black px-2 py-1 font-mono text-[10px] text-white uppercase">Inspiration</div>
+                         </div>
+                         <h3 class="font-display text-xl uppercase font-bold leading-tight group-hover:text-silver transition-colors">The Brutalist Architecture of Fashion</h3>
+                         <p class="font-mono text-xs text-silver mt-2">Dec 12, 2025 • By Editor</p>
+                     </article>
+                     
+                     <article class="group cursor-pointer reveal delay-100 hover-trigger">
+                         <div class="h-64 bg-concrete/30 mb-4 overflow-hidden rounded-sm relative">
+                             <img src="https://images.unsplash.com/photo-1550973886-afcc026070fa?q=80&w=600&auto=format&fit=crop" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 filter grayscale group-hover:grayscale-0" alt="Blog 2">
+                             <div class="absolute top-4 left-4 bg-black px-2 py-1 font-mono text-[10px] text-white uppercase">Behind The Scenes</div>
+                         </div>
+                         <h3 class="font-display text-xl uppercase font-bold leading-tight group-hover:text-silver transition-colors">Constructing the Perfect Hoodie</h3>
+                         <p class="font-mono text-xs text-silver mt-2">Nov 28, 2025 • By Design Team</p>
+                     </article>
+
+                     <article class="group cursor-pointer reveal delay-200 hover-trigger">
+                         <div class="h-64 bg-concrete/30 mb-4 overflow-hidden rounded-sm relative">
+                             <img src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?q=80&w=600&auto=format&fit=crop" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 filter grayscale group-hover:grayscale-0" alt="Blog 3">
+                             <div class="absolute top-4 left-4 bg-black px-2 py-1 font-mono text-[10px] text-white uppercase">Events</div>
+                         </div>
+                         <h3 class="font-display text-xl uppercase font-bold leading-tight group-hover:text-silver transition-colors">Recap: Pop-up at SCBD</h3>
+                         <p class="font-mono text-xs text-silver mt-2">Nov 15, 2025 • By Staff</p>
+                     </article>
+                 </div>
+             </div>
+        </section>
+
+        <footer id="contact" class="bg-ink border-t border-concrete pt-24 pb-12 relative overflow-hidden">
+             <div class="absolute top-0 right-0 font-display text-[20rem] font-bold text-white opacity-[0.02] leading-none select-none pointer-events-none -mr-24 -mt-24">DC</div>
+
+             <div class="container mx-auto px-6">
+                 <div class="grid lg:grid-cols-2 gap-16 mb-24">
+                     <div class="reveal">
+                         <h2 class="font-display text-4xl font-bold uppercase mb-8">Get in Touch</h2>
+                         <form id="contact-form" class="space-y-6">
+                             <div class="group relative">
+                                 <input type="text" id="name" required class="w-full bg-transparent border-b border-concrete py-3 font-mono text-sm focus:outline-none focus:border-white transition-colors peer" placeholder=" ">
+                                 <label for="name" class="absolute left-0 top-3 text-silver font-mono text-xs uppercase transition-all peer-focus:-top-4 peer-focus:text-[10px] peer-not-placeholder-shown:-top-4 peer-not-placeholder-shown:text-[10px]">Name</label>
+                             </div>
+                             <div class="group relative">
+                                 <input type="email" id="email" required class="w-full bg-transparent border-b border-concrete py-3 font-mono text-sm focus:outline-none focus:border-white transition-colors peer" placeholder=" ">
+                                 <label for="email" class="absolute left-0 top-3 text-silver font-mono text-xs uppercase transition-all peer-focus:-top-4 peer-focus:text-[10px] peer-not-placeholder-shown:-top-4 peer-not-placeholder-shown:text-[10px]">Email</label>
+                             </div>
+                             <div class="group relative">
+                                 <textarea id="message" rows="3" required class="w-full bg-transparent border-b border-concrete py-3 font-mono text-sm focus:outline-none focus:border-white transition-colors peer resize-none" placeholder=" "></textarea>
+                                 <label for="message" class="absolute left-0 top-3 text-silver font-mono text-xs uppercase transition-all peer-focus:-top-4 peer-focus:text-[10px] peer-not-placeholder-shown:-top-4 peer-not-placeholder-shown:text-[10px]">Message</label>
+                             </div>
+                             <button type="submit" class="px-8 py-3 bg-white text-black font-mono text-xs uppercase font-bold tracking-widest hover:bg-silver transition-colors hover-trigger">Send Message</button>
+                         </form>
+                     </div>
+
+                     <div class="reveal delay-100 flex flex-col justify-between">
+                         <div>
+                             <h3 class="font-display text-2xl font-bold uppercase mb-4">Join The Club</h3>
+                             <p class="font-mono text-sm text-silver mb-6">Subscribe for exclusive drops, early access, and editorial content.</p>
+                             <div class="flex border-b border-concrete focus-within:border-white transition-colors">
+                                 <input type="email" placeholder="ENTER YOUR EMAIL" class="w-full bg-transparent py-3 font-mono text-sm focus:outline-none uppercase placeholder:text-concrete">
+                                 <button class="font-mono text-xs uppercase font-bold hover:text-silver hover-trigger">→</button>
+                             </div>
+                         </div>
+
+                         <div class="mt-12 lg:mt-0">
+                             <div class="grid grid-cols-2 gap-8 font-mono text-xs text-silver uppercase tracking-widest">
+                                 <ul class="space-y-2">
+                                     <li><a href="#" class="hover:text-white transition-colors">Instagram</a></li>
+                                     <li><a href="#" class="hover:text-white transition-colors">Twitter</a></li>
+                                     <li><a href="#" class="hover:text-white transition-colors">TikTok</a></li>
+                                 </ul>
+                                 <ul class="space-y-2">
+                                     <li><a href="#" class="hover:text-white transition-colors">FAQ</a></li>
+                                     <li><a href="#" class="hover:text-white transition-colors">Returns</a></li>
+                                     <li><a href="#" class="hover:text-white transition-colors">Privacy</a></li>
+                                 </ul>
+                             </div>
+                         </div>
+                     </div>
+                 </div>
+                 
+                 <div class="border-t border-concrete pt-8 flex flex-col md:flex-row justify-between items-center gap-4 font-mono text-[10px] text-concrete uppercase tracking-widest">
+                     <p>&copy; 2025 DifferentClubs. All rights reserved.</p>
+                     <p>Designed by AI • Built for Humans</p>
+                 </div>
+             </div>
+        </footer>
+    </main>
+
+    <div id="lightbox" class="fixed inset-0 z-[100] bg-ink/95 hidden flex justify-center items-center opacity-0 transition-opacity duration-300">
+        <button id="lightbox-close" class="absolute top-8 right-8 text-white hover:text-silver z-[101]">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <img id="lightbox-img" src="" class="max-h-[90vh] max-w-[90vw] object-contain shadow-2xl scale-95 transition-transform duration-300" alt="Full view">
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- 1. Loading State ---
+            const loader = document.getElementById('loader');
+            setTimeout(() => {
+                loader.style.opacity = '0';
+                loader.style.pointerEvents = 'none';
+                document.body.classList.remove('overflow-hidden'); // Enable scroll
+                
+                // Trigger initial animations
+                checkScroll();
+            }, 2000);
+
+            // --- 2. Custom Cursor ---
+            const cursor = document.getElementById('cursor');
+            const triggers = document.querySelectorAll('.hover-trigger');
+
+            document.addEventListener('mousemove', (e) => {
+                requestAnimationFrame(() => {
+                    cursor.style.left = `${e.clientX}px`;
+                    cursor.style.top = `${e.clientY}px`;
+                });
+            });
+
+            triggers.forEach(trigger => {
+                trigger.addEventListener('mouseenter', () => cursor.classList.add('hovered'));
+                trigger.addEventListener('mouseleave', () => cursor.classList.remove('hovered'));
+            });
+
+            // --- 3. Navbar Scroll Effect ---
+            const navbar = document.getElementById('navbar');
+            let lastScroll = 0;
+
+            window.addEventListener('scroll', () => {
+                const currentScroll = window.pageYOffset;
+                
+                if (currentScroll > 50) {
+                    navbar.classList.add('backdrop-blur-md', 'bg-ink/80', '-translate-y-2');
+                    // In light mode, adjust bg
+                    if(document.body.classList.contains('light-mode')) {
+                        navbar.classList.replace('bg-ink/80', 'bg-paper/80');
+                    }
+                } else {
+                    navbar.classList.remove('backdrop-blur-md', 'bg-ink/80', 'bg-paper/80', '-translate-y-2');
+                }
+                lastScroll = currentScroll;
+            });
+
+            // --- 4. Mobile Menu ---
+            const menuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const mobileLinks = document.querySelectorAll('.mobile-link');
+            let isMenuOpen = false;
+
+            menuBtn.addEventListener('click', () => {
+                isMenuOpen = !isMenuOpen;
+                if (isMenuOpen) {
+                    mobileMenu.classList.remove('translate-x-full');
+                    menuBtn.children[0].classList.add('rotate-45', 'translate-y-2');
+                    menuBtn.children[1].classList.add('opacity-0');
+                    menuBtn.children[2].classList.add('-rotate-45', '-translate-y-2');
+                } else {
+                    mobileMenu.classList.add('translate-x-full');
+                    menuBtn.children[0].classList.remove('rotate-45', 'translate-y-2');
+                    menuBtn.children[1].classList.remove('opacity-0');
+                    menuBtn.children[2].classList.remove('-rotate-45', '-translate-y-2');
+                }
+            });
+
+            mobileLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    isMenuOpen = false;
+                    mobileMenu.classList.add('translate-x-full');
+                    menuBtn.children[0].classList.remove('rotate-45', 'translate-y-2');
+                    menuBtn.children[1].classList.remove('opacity-0');
+                    menuBtn.children[2].classList.remove('-rotate-45', '-translate-y-2');
+                });
+            });
+
+            // --- 5. Parallax Effect ---
+            const hero = document.getElementById('hero');
+            const layers = document.querySelectorAll('.parallax-layer');
+
+            hero.addEventListener('mousemove', (e) => {
+                const x = (window.innerWidth - e.pageX * 2) / 100;
+                const y = (window.innerHeight - e.pageY * 2) / 100;
+
+                layers.forEach(layer => {
+                    const speed = layer.getAttribute('data-speed');
+                    const xPos = x * speed * 100;
+                    const yPos = y * speed * 100;
+                    layer.style.transform = `translate(${xPos}px, ${yPos}px)`;
+                });
+            });
+
+            // --- 6. Scroll Reveal Animation (Intersection Observer) ---
+            const revealElements = document.querySelectorAll('.reveal');
+            const progressBars = document.querySelectorAll('.progress-bar');
+            const counters = document.querySelectorAll('.counter');
+            let counted = false;
+
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: "0px 0px -50px 0px"
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        
+                        // Handle Progress Bars
+                        const bar = entry.target.querySelector('.progress-bar');
+                        if (bar) {
+                            bar.style.width = bar.getAttribute('data-width');
+                        }
+                    }
+                });
+            }, observerOptions);
+
+            revealElements.forEach(el => observer.observe(el));
+            
+            // Special observer for Sustainability progress bars parent
+            const sustainabilitySection = document.getElementById('sustainability');
+            const barObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if(entry.isIntersecting) {
+                       progressBars.forEach(bar => {
+                           bar.style.width = bar.getAttribute('data-width');
+                       });
+                    }
+                });
+            });
+            barObserver.observe(sustainabilitySection);
+
+            // Counter Animation
+            const counterObserver = new IntersectionObserver((entries) => {
+                if(entries[0].isIntersecting && !counted) {
+                    counted = true;
+                    counters.forEach(counter => {
+                        const target = +counter.getAttribute('data-target');
+                        const duration = 2000; 
+                        const increment = target / (duration / 16); 
+                        
+                        let current = 0;
+                        const updateCounter = () => {
+                            current += increment;
+                            if(current < target) {
+                                counter.innerText = Math.ceil(current);
+                                requestAnimationFrame(updateCounter);
+                            } else {
+                                counter.innerText = target;
+                            }
+                        };
+                        updateCounter();
+                    });
+                }
+            });
+            counterObserver.observe(document.querySelector('.counter').parentElement.parentElement);
+
+            function checkScroll() {
+                // Fallback check
+                revealElements.forEach(el => {
+                    const rect = el.getBoundingClientRect();
+                    if(rect.top < window.innerHeight) {
+                        el.classList.add('active');
+                    }
+                });
+            }
+
+            // --- 7. Collection Filtering ---
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            const products = document.querySelectorAll('.product-card');
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Remove active classes
+                    filterBtns.forEach(b => {
+                        b.classList.remove('active', 'border-b', 'border-white', 'pb-1');
+                        b.classList.add('text-silver');
+                    });
+                    // Add active class
+                    btn.classList.add('active', 'border-b', 'border-white', 'pb-1');
+                    btn.classList.remove('text-silver');
+
+                    const filterValue = btn.getAttribute('data-filter');
+
+                    products.forEach(product => {
+                        if (filterValue === 'all' || product.getAttribute('data-category') === filterValue) {
+                            product.style.display = 'block';
+                            setTimeout(() => product.classList.add('active'), 50); // Re-trigger anim
+                        } else {
+                            product.style.display = 'none';
+                            product.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            // --- 8. Lightbox ---
+            const lightboxTriggers = document.querySelectorAll('.lightbox-trigger');
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImg = document.getElementById('lightbox-img');
+            const lightboxClose = document.getElementById('lightbox-close');
+
+            lightboxTriggers.forEach(trigger => {
+                trigger.addEventListener('click', () => {
+                    const src = trigger.getAttribute('data-src');
+                    lightboxImg.src = src;
+                    lightbox.classList.remove('hidden');
+                    // Small timeout for CSS transition
+                    setTimeout(() => {
+                        lightbox.classList.remove('opacity-0');
+                        lightboxImg.classList.remove('scale-95');
+                        lightboxImg.classList.add('scale-100');
+                    }, 10);
+                });
+            });
+
+            const closeLightbox = () => {
+                lightbox.classList.add('opacity-0');
+                lightboxImg.classList.remove('scale-100');
+                lightboxImg.classList.add('scale-95');
+                setTimeout(() => {
+                    lightbox.classList.add('hidden');
+                    lightboxImg.src = '';
+                }, 300);
+            };
+
+            lightboxClose.addEventListener('click', closeLightbox);
+            lightbox.addEventListener('click', (e) => {
+                if (e.target === lightbox) closeLightbox();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeLightbox();
+            });
+
+            // --- 9. Contact Form Toast ---
+            const form = document.getElementById('contact-form');
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                // Simulate sending
+                const btn = form.querySelector('button');
+                const originalText = btn.innerText;
+                btn.innerText = 'SENDING...';
+                
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    form.reset();
+                    showToast('Message Sent Successfully');
+                }, 1500);
+            });
+
+            function showToast(message) {
+                toastMsg.innerText = message;
+                toast.classList.remove('translate-y-24');
+                setTimeout(() => {
+                    toast.classList.add('translate-y-24');
+                }, 3000);
+            }
+
+            // --- 10. Theme Toggle ---
+            const themeToggle = document.getElementById('theme-toggle');
+            themeToggle.addEventListener('click', () => {
+                document.body.classList.toggle('light-mode');
+                
+                // Adjust colors for JS controlled elements if needed
+                if(document.body.classList.contains('light-mode')) {
+                    navbar.classList.remove('bg-ink/80');
+                    if(window.pageYOffset > 50) navbar.classList.add('bg-paper/80');
+                } else {
+                    navbar.classList.remove('bg-paper/80');
+                    if(window.pageYOffset > 50) navbar.classList.add('bg-ink/80');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
